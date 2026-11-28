@@ -217,10 +217,6 @@ def calendar(reservation_id):
     )
 
 
-# My Reservations routes
-
-
-
 @reservations_bp.route('/<int:reservation_id>/cancel', methods=['POST'])
 @role_required()
 def cancel(reservation_id):
