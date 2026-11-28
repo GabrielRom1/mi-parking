@@ -27,7 +27,6 @@
 
 	<div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
 		<a href="{{ url_for('reservations.calendar', reservation_id=reservation.id) }}" class="{{ secondary_button }}">{{ icon('calendar-plus') }}Agregar al calendario</a>
-		{# TODO REQ.3.2: link to My Reservations once that page exists. #}
-		<a href="#" class="{{ primary_button }}">Ver mis reservaciones</a>
+		<a href="{{ url_for('reservations.mine') }}" class="{{ primary_button }}">Ver mis reservaciones</a>
 	</div>
 </div>
