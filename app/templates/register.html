@@ -2,11 +2,15 @@
 
 {% block title %}Crear cuenta - Mi-Parking{% endblock %}
 
+{# Messages go inside the card (include/auth_flashes.html), not in base.html's strip above the page. #}
+{% block flashes %}{% endblock %}
+
 {% block body %}
 	<main class="grid min-h-screen place-items-center px-3 py-4">
 		<section class="w-full max-w-[560px] rounded-[20px] border border-ink/10 bg-paper p-6 shadow-[0_24px_70px_rgb(38_28_2_/_0.10)] sm:p-10" aria-labelledby="register-title">
 			<a href="{{ landing_url() }}" class="mb-2 inline-block text-xs font-bold tracking-[0.12em] text-brand uppercase hover:underline">Mi-Parking</a>
 			<h1 class="text-[clamp(1.8rem,6vw,2.15rem)] leading-tight font-bold tracking-[-0.045em]" id="register-title">Crea tu cuenta</h1>
+			{% with flash_margin = 'mt-5' %}{% include 'include/auth_flashes.html' %}{% endwith %}
 
 			<form class="grid gap-5" method="post">
 				{{ form.hidden_tag() }}

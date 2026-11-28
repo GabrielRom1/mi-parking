@@ -15,6 +15,9 @@ from app.view_as import is_viewing_as_user
 # Pages for logged-out visitors. Anyone already logged in is sent to their home instead.
 _GUEST_ONLY_ENDPOINTS = {'auth_bp.login', 'auth_bp.register', 'public.index', 'public.hello_world'}
 
+# Pages admins share with users that don't switch on 'View as user'.
+_SHARED_ENDPOINTS = {'profile.index'}
+
 _ERRORS = {
     403: ('No tienes acceso a esta página', 'Esta sección es para otro tipo de cuenta.'),
     404: ('No encontramos esta página', 'Puede que el enlace esté mal escrito o que la página ya no exista.'),
@@ -58,6 +61,8 @@ def safe_next(user, target):
 
     Only paths on this site are accepted (no "//other.site" or "https://..."), so the
     login page can't be used to send people somewhere else after they log in.
+    Admins only go back to admin pages (or their profile): opening a user page would
+    switch on 'View as user', and logging in should always start in the admin view.
     """
     if not target or not target.startswith('/') or target.startswith('//') or '\\' in target:
         return None
@@ -72,6 +77,8 @@ def safe_next(user, target):
         return None
     required_role = getattr(current_app.view_functions[endpoint], 'required_role', None)
     if required_role is not None and (user.role is None or user.role.name != required_role):
+        return None
+    if user.is_admin and required_role != 'admin' and endpoint not in _SHARED_ENDPOINTS:
         return None
     return target
 

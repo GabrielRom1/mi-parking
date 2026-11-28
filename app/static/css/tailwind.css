@@ -947,6 +947,12 @@
       border-color: color-mix(in oklab, var(--color-green-600) 50%, transparent);
     }
   }
+  .border-green-700\/30 {
+    border-color: color-mix(in srgb, oklch(52.7% 0.154 150.069) 30%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-green-700) 30%, transparent);
+    }
+  }
   .border-ink\/10 {
     border-color: color-mix(in srgb, #261c02 10%, transparent);
     @supports (color: color-mix(in lab, red, red)) {

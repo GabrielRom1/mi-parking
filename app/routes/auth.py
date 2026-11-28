@@ -71,7 +71,6 @@ def register():
 @auth_bp.route('/logout')
 def logout():
     session.clear()
-    flash('Cerraste sesión.', 'info')
     return redirect(landing_url())
 
 
