@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 
 from flask import Blueprint, Response, abort, current_app, flash, jsonify, render_template, request, session
 from itsdangerous import BadData, URLSafeTimedSerializer
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from app.database import db
 from app.decorators import role_required
@@ -476,8 +477,14 @@ def check_in(reservation_id):
 def report_incident(reservation_id):
     """Save the report, then offer a replacement spot for the rest of the reservation."""
     user = _current_user()
-    form = IncidentReportForm()
-    if not form.validate():
+    # Rejects a bigger upload from its size header, before the body is read.
+    request.max_content_length = incidents.MAX_REPORT_REQUEST_BYTES
+    try:
+        form = IncidentReportForm()
+        valid = form.validate()
+    except RequestEntityTooLarge:
+        return jsonify(message='La foto no puede pasar de 5 MB.'), 413
+    if not valid:
         return jsonify(message=_form_error_message(form)), 422
     try:
         report = incidents.submit_report(

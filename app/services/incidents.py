@@ -28,6 +28,8 @@ INCIDENT_TYPES = {
 _IMAGE_SIGNATURES = {b'\x89PNG\r\n\x1a\n': 'png', b'\xff\xd8\xff': 'jpg'}
 
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
+# The whole report request: the photo plus room for the other fields.
+MAX_REPORT_REQUEST_BYTES = MAX_PHOTO_BYTES + 64 * 1024
 
 
 def submit_report(user, reservation_id, incident_type, description=None, photo=None):
