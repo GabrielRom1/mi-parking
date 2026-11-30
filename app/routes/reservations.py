@@ -250,10 +250,12 @@ def _reservation_from_checkout_token(token):
         abort(404)
 
     reservation = db.session.get(Reservation, payload['reservation_id'])
+    # An early check out moves end_time back, so a checked-out reservation
+    # keeps working with its link and shows the "already checked out" page.
     if (
         reservation is None
         or reservation.user_id != payload['user_id']
-        or reservation.end_time != expected_end
+        or (reservation.end_time != expected_end and reservation.check_out_time is None)
     ):
         abort(404)
     return reservation, expected_end, payload['action']
@@ -393,10 +395,6 @@ def _form_error_message(form):
     return 'No pudimos completar la acción. Inténtalo de nuevo.'
 
 
-
-
-# Check in
-
 @reservations_bp.route('/<int:reservation_id>/check-in', methods=['POST'])
 @role_required()
 def check_in(reservation_id):
@@ -410,8 +408,6 @@ def check_in(reservation_id):
 
     return jsonify(message='Registramos tu llegada.'), 200
 
-
-# Incident report and replacement
 
 @reservations_bp.route('/<int:reservation_id>/incident', methods=['POST'])
 @role_required()

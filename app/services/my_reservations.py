@@ -1,17 +1,10 @@
-"""Managing your own reservations: SRS REQ.3.2 (cancel) and REQ.3.3 (check out).
-
-Spot availability comes from active reservations (Reservation.active_overlapping),
-so "freeing the spot" means the reservation stops being 'Active' or its
-end_time moves earlier.
-"""
-
 from datetime import timedelta
 
 from flask import current_app
 
 from app.database import db
 from app.models import Reservation
-from app.services.reservations import ReservationError, now
+from app.services.reservations import ReservationError, check_out_reservation, now
 
 # How early before the start time a user can check in.
 CHECK_IN_EARLY = timedelta(minutes=10)
@@ -40,7 +33,7 @@ def my_reservations(user, current=None):
     }
 
 
-# REQ.3.2 Cancel
+# Cancel
 
 def cancel(user, reservation_id, reason=None):
     """Steps 1 and 3: cancel an upcoming reservation and save the optional reason."""
@@ -68,12 +61,7 @@ def is_in_progress(reservation, current=None):
 
 
 def check_in(user, reservation_id):
-    """Record that the user arrived.
-
-    Allowed from CHECK_IN_EARLY before the start until the check-in grace
-    period ends. After that the scheduler cancels the reservation
-    (jobs.cancel_reservations_without_check_in).
-    """
+    """Record that the user arrived."""
     reservation = get_own_reservation(user, reservation_id)
     if reservation.status != 'Active':
         raise ReservationError('Esta reservación ya no está activa.')
@@ -96,31 +84,17 @@ def check_in(user, reservation_id):
     return reservation
 
 
-# REQ.3.3 Check out
+# Check out
 
 def check_out(user, reservation_id):
-    """Step 1: end a reservation that has started."""
+    """End the user's reservation."""
     reservation = get_own_reservation(user, reservation_id)
     if reservation.status != 'Active':
         raise ReservationError('Esta reservación ya no está activa.')
-    current = now()
-    if reservation.start_time > current:
+    if reservation.start_time > now():
         raise ReservationError('Esta reservación aún no comienza. Puedes cancelarla.')
-
-    reservation.status = 'Completed'
-    reservation.check_out_time = current
-    # TODO REQ.3.3 postcondition 2: on an early check out, move end_time back
-    # to the check out time so the rest of the slot is free for others.
-    db.session.commit()
-    return reservation
+    if reservation.check_in_time is None:
+        raise ReservationError('Primero tienes que registrar tu llegada.')
+    return check_out_reservation(reservation)
 
 
-# TODO REQ.3.3 step 2 (Timeslot Check): find out whether the spot is reserved
-#   in the next slot after this reservation. Reservation.active_overlapping()
-#   and RESERVATION_SLOT_MINUTES from config are useful here.
-
-# TODO REQ.3.3 step 3 (Expiration trigger): find active reservations whose
-#   end_time has passed and email the user asking them to check out, with an
-#   option to extend if the next slot is free. Needs a scheduler (SRS dependency).
-
-# TODO REQ.3.3 field "Duration Extension": the new end times the user can pick.

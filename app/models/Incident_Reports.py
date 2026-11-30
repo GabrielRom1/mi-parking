@@ -33,7 +33,6 @@ class IncidentReport(db.Model):
 
 	# replacement_reservation_id int NULL,
 	# FOREIGN KEY (replacement_reservation_id) REFERENCES reservations(id),
-	# The reservation the user accepted as a replacement (SRS REQ.4.3 step 4).
 	replacement_reservation_id = db.Column(db.Integer, db.ForeignKey('reservations.id'), nullable=True)
 	replacement_reservation = db.relationship('Reservation', foreign_keys=[replacement_reservation_id])
 

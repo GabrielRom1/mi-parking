@@ -515,7 +515,12 @@ def extend_reservation(reservation, expected_end):
 
 
 def check_out_reservation(reservation):
-    """Record the user's checkout and complete an active, checked-in reservation."""
+    """Record the user's checkout and complete an active, checked-in reservation.
+
+    An early check out moves end_time back to the check out time, so the rest
+    of the reservation is free for others (SRS REQ.3.3 postcondition 2).
+    """
+    current = now()
     checkout_deadline = reservation.end_time + timedelta(
         minutes=current_app.config['RESERVATION_CHECKOUT_GRACE_MINUTES']
     )
@@ -523,13 +528,15 @@ def check_out_reservation(reservation):
         reservation.status != 'Active'
         or reservation.check_in_time is None
         or reservation.check_out_time is not None
-        or now() >= checkout_deadline
+        or current >= checkout_deadline
     ):
         raise ReservationError(
             'Esta reservación no está disponible para confirmar la salida.'
         )
-    reservation.check_out_time = now()
+    reservation.check_out_time = current
     reservation.status = 'Completed'
+    if current < reservation.end_time:
+        reservation.end_time = current
     db.session.commit()
     return reservation
 
