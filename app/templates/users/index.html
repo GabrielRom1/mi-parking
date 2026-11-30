@@ -1,0 +1,81 @@
+{% extends "admin/layout.html" %}
+{% from 'include/icons.html' import icon %}
+
+{% set active_nav = 'users' %}
+{% set overline_class = "text-[11px] leading-4 font-bold tracking-[0.06em] uppercase" %}
+{% set field_class = "h-10 rounded-lg border border-cool-gray bg-white px-3 text-body text-ink outline-none focus:border-brand focus:ring-4 focus:ring-brand-100" %}
+
+{% block title %}Usuarios - MiParking{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-1">
+	<h1 class="font-display text-[32px] leading-10 font-semibold">Usuarios</h1>
+	<p class="text-black-700">Consulta las cuentas registradas.</p>
+</div>
+
+<form method="get" action="{{ url_for('users.index') }}" class="flex flex-wrap items-center gap-3" role="search">
+	<label class="relative min-w-[240px] flex-1 sm:max-w-[350px]">
+		<span class="sr-only">Buscar por nombre o correo</span>
+		<input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre o correo…" class="h-10 w-full rounded-lg border border-cool-gray bg-white pr-3 pl-10 text-body outline-none placeholder:text-black-500 focus:border-brand focus:ring-4 focus:ring-brand-100">
+		<span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-black-500">{{ icon('search', 'size-4') }}</span>
+	</label>
+	<label>
+		<span class="sr-only">Filtrar por rol</span>
+		<select name="role" class="{{ field_class }}">
+			<option value="">Todos los roles</option>
+			{% for role in roles %}
+				<option value="{{ role.name }}" {{ 'selected' if role.name == role_filter }}>{{ role_labels.get(role.name, role.name) }}</option>
+			{% endfor %}
+			<option value="none" {{ 'selected' if role_filter == 'none' }}>Sin rol</option>
+		</select>
+	</label>
+	<button type="submit" class="btn btn-secondary">Buscar</button>
+	{% if q or role_filter %}
+		<a href="{{ url_for('users.index') }}" class="btn btn-ghost">Limpiar</a>
+	{% endif %}
+</form>
+
+<p id="users-count" class="text-small text-black-500">{{ users | length }} {{ 'usuario' if users | length == 1 else 'usuarios' }}</p>
+
+<div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+	<table class="w-full min-w-[640px] border-collapse text-left" aria-describedby="users-count">
+		<thead class="border-b border-gray-200 bg-black-50 text-black-500">
+			<tr class="{{ overline_class }}">
+				<th scope="col" class="py-3 pr-4 pl-6 font-bold">Usuario</th>
+				<th scope="col" class="py-3 pr-4 font-bold">Rol</th>
+				<th scope="col" class="py-3 pr-6 font-bold">Espacio accesible</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for person in users %}
+				<tr class="h-[76px] border-b border-gray-200 last:border-b-0">
+					<td class="py-3 pr-4 pl-6">
+						<p class="text-body font-semibold">{{ person.first_name }} {{ person.last_name }}</p>
+						<p class="mt-0.5 text-small text-black-500">{{ person.email }}</p>
+					</td>
+					<td class="py-3 pr-4">
+						{% if person.role %}
+							<span class="rounded-full bg-brand-50 px-2 py-0.5 text-small font-semibold text-brand">{{ role_labels.get(person.role.name, person.role.name) }}</span>
+						{% else %}
+							<span class="rounded-full bg-gray-100 px-2 py-0.5 text-small font-semibold text-black-700">Sin rol</span>
+						{% endif %}
+					</td>
+					<td class="py-3 pr-6">
+						{% if person.requires_accessible_spot %}
+							<span class="rounded-full bg-brand-50 px-2 py-0.5 text-small font-semibold text-brand">Sí</span>
+						{% else %}
+							<span class="rounded-full bg-gray-100 px-2 py-0.5 text-small font-semibold text-black-700">No</span>
+						{% endif %}
+					</td>
+				</tr>
+			{% else %}
+				<tr>
+					<td colspan="3" class="px-6 py-10 text-center text-black-500">
+						{{ 'Ningún usuario fue conseguido' if q or role_filter else 'No hay usuarios registrados.' }}
+					</td>
+				</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</div>
+{% endblock %}
