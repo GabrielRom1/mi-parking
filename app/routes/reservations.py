@@ -357,6 +357,17 @@ def checkout_action(token):
     )
 
 
+@reservations_bp.route('/mine', methods=['GET'])
+@role_required()
+def mine():
+    """The user's active reservations: 'current' have started, 'upcoming' haven't."""
+    groups = my_reservations.my_reservations(_current_user())
+    return jsonify(
+        current=[_reservation_json(r) for r in groups['current']],
+        upcoming=[_reservation_json(r) for r in groups['upcoming']],
+    ), 200
+
+
 @reservations_bp.route('/<int:reservation_id>/cancel', methods=['POST'])
 @role_required()
 def cancel(reservation_id):
@@ -541,6 +552,17 @@ def replacement_decision(reservation_id):
         reservation_id=replacement.id,
         replacement=_spot_offer(spot, replacement.start_time, replacement.end_time),
     ), 201
+
+
+def _reservation_json(reservation):
+    """A reservation for the My Reservations list."""
+    return {
+        **_spot_offer(reservation.spot, reservation.start_time, reservation.end_time),
+        'id': reservation.id,
+        'date': _format_short_date(reservation.start_time),
+        'checked_in': reservation.check_in_time is not None,
+        'has_incident_report': reservation.incident_report is not None,
+    }
 
 
 def _spot_offer(spot, start, end):
