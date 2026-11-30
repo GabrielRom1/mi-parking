@@ -10,7 +10,7 @@
 {% block content %}
 <div class="flex flex-col gap-1">
 	<h1 class="font-display text-[32px] leading-10 font-semibold">Usuarios</h1>
-	<p class="text-black-700">Consulta las cuentas registradas.</p>
+	<p class="text-black-700">Consulta las cuentas registradas y cambia su rol.</p>
 </div>
 
 <form method="get" action="{{ url_for('users.index') }}" class="flex flex-wrap items-center gap-3" role="search">
@@ -54,10 +54,27 @@
 						<p class="mt-0.5 text-small text-black-500">{{ person.email }}</p>
 					</td>
 					<td class="py-3 pr-4">
-						{% if person.role %}
+						{% if person.id == user.id %}
 							<span class="rounded-full bg-brand-50 px-2 py-0.5 text-small font-semibold text-brand">{{ role_labels.get(person.role.name, person.role.name) }}</span>
+							<span class="ml-1 text-small text-black-500">Tu cuenta</span>
 						{% else %}
-							<span class="rounded-full bg-gray-100 px-2 py-0.5 text-small font-semibold text-black-700">Sin rol</span>
+							<form method="post" action="{{ url_for('users.update_role', user_id=person.id) }}" class="flex flex-wrap items-center gap-2">
+								{{ form.csrf_token(id=false) }}
+								<input type="hidden" name="q" value="{{ q }}">
+								<input type="hidden" name="role_filter" value="{{ role_filter }}">
+								<label>
+									<span class="sr-only">Rol de {{ person.first_name }} {{ person.last_name }}</span>
+									<select name="role" class="{{ field_class }}">
+										{% if person.role is none %}
+											<option value="" selected disabled>Sin rol</option>
+										{% endif %}
+										{% for role in roles %}
+											<option value="{{ role.name }}" {{ 'selected' if person.role and person.role.name == role.name }}>{{ role_labels.get(role.name, role.name) }}</option>
+										{% endfor %}
+									</select>
+								</label>
+								<button type="submit" class="btn btn-secondary">Guardar</button>
+							</form>
 						{% endif %}
 					</td>
 					<td class="py-3 pr-6">
