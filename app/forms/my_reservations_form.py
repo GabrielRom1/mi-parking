@@ -2,13 +2,21 @@ from flask_wtf import FlaskForm
 from wtforms import SelectField, TextAreaField
 from wtforms.validators import DataRequired, Length, Optional
 
+from app.services.my_reservations import MAX_REASON_LENGTH
+
 END_TIME_FORMAT = '%Y-%m-%dT%H:%M'
 
 
 class CancelReservationForm(FlaskForm):
     """SRS REQ.3.2. Reason: text field, optional."""
 
-    reason = TextAreaField('Razón (opcional)', validators=[Optional(), Length(max=500)])
+    reason = TextAreaField(
+        'Razón (opcional)',
+        validators=[
+            Optional(),
+            Length(max=MAX_REASON_LENGTH, message='La razón no puede pasar de 500 caracteres.'),
+        ],
+    )
 
 
 class CheckInForm(FlaskForm):

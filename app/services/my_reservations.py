@@ -16,6 +16,8 @@ from app.services.reservations import (
 # How early before the start time a user can check in.
 CHECK_IN_EARLY = timedelta(minutes=10)
 
+MAX_REASON_LENGTH = 500
+
 
 def get_own_reservation(user, reservation_id):
     """The user's reservation. Someone else's counts as not found."""
@@ -50,8 +52,12 @@ def cancel(user, reservation_id, reason=None):
     if reservation.start_time <= now():
         raise ReservationError('Esta reservación ya comenzó. Usa “Check out”.')
 
+    reason = (reason or '').strip() or None
+    if reason is not None and len(reason) > MAX_REASON_LENGTH:
+        raise ReservationError('La razón no puede pasar de 500 caracteres.')
+
     reservation.status = 'Cancelled'
-    reservation.cancelation_reason = (reason or '').strip() or None
+    reservation.cancelation_reason = reason
     db.session.commit()
     return reservation
 

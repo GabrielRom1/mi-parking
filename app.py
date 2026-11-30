@@ -10,5 +10,5 @@ from app.models import Role
 app = create_app()
 
 if __name__ == '__main__':
-    port = int(os.getenv('FLASK_PORT', '4030'))
+    port = int(os.getenv('FLASK_PORT') or '4030')
     app.run(host='0.0.0.0', port=port, debug=app.debug)

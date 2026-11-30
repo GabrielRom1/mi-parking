@@ -27,6 +27,8 @@ INCIDENT_TYPES = {
 # The first bytes of each allowed image type, so a renamed file isn't accepted.
 _IMAGE_SIGNATURES = {b'\x89PNG\r\n\x1a\n': 'png', b'\xff\xd8\xff': 'jpg'}
 
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
 
 def submit_report(user, reservation_id, incident_type, description=None, photo=None):
     """Save an 'Open' incident report for a reservation that's in progress."""
@@ -64,7 +66,9 @@ def submit_report(user, reservation_id, incident_type, description=None, photo=N
 
 def _save_photo(photo):
     """Save the photo under instance/uploads/incidents/ and return its path relative to instance/."""
-    data = photo.read()
+    data = photo.read(MAX_PHOTO_BYTES + 1)
+    if len(data) > MAX_PHOTO_BYTES:
+        raise ReservationError('La foto no puede pasar de 5 MB.')
     extension = next(
         (ext for signature, ext in _IMAGE_SIGNATURES.items() if data.startswith(signature)), None
     )

@@ -1,9 +1,9 @@
 from flask_wtf import FlaskForm
-from flask_wtf.file import FileAllowed, FileField
+from flask_wtf.file import FileAllowed, FileField, FileSize
 from wtforms import RadioField, SelectField, TextAreaField
 from wtforms.validators import DataRequired, Length
 
-from app.services.incidents import INCIDENT_TYPES
+from app.services.incidents import INCIDENT_TYPES, MAX_PHOTO_BYTES
 
 
 class IncidentReportForm(FlaskForm):
@@ -20,7 +20,10 @@ class IncidentReportForm(FlaskForm):
     )
     photo = FileField(
         'Foto (opcional)',
-        validators=[FileAllowed(['jpg', 'jpeg', 'png'], 'La foto tiene que ser JPG o PNG.')],
+        validators=[
+            FileAllowed(['jpg', 'jpeg', 'png'], 'La foto tiene que ser JPG o PNG.'),
+            FileSize(max_size=MAX_PHOTO_BYTES, message='La foto no puede pasar de 5 MB.'),
+        ],
     )
 
     def uploaded_photo(self):
