@@ -3,8 +3,15 @@ from datetime import timedelta
 from flask import current_app
 
 from app.database import db
-from app.models import Reservation
-from app.services.reservations import ReservationError, check_out_reservation, now
+from app.models import Lots, Reservation, Spots
+from app.services.reservations import (
+    ReservationError,
+    _closing,
+    _schedule_limit,
+    _slot,
+    check_out_reservation,
+    now,
+)
 
 # How early before the start time a user can check in.
 CHECK_IN_EARLY = timedelta(minutes=10)
@@ -98,3 +105,71 @@ def check_out(user, reservation_id):
     return check_out_reservation(reservation)
 
 
+# Extension
+
+def extension_ends(current_end, max_slots, slot, limit, is_free):
+    """End times one to `max_slots` slots after `current_end`, stopping at the first that doesn't fit."""
+    ends = []
+    for count in range(1, max_slots + 1):
+        end = current_end + slot * count
+        if end > limit or not is_free(end):
+            break
+        ends.append(end)
+    return ends
+
+
+def extension_options(reservation, current=None):
+    """The new end times the user can pick, with the same rules as extension_available()."""
+    current = current or now()
+    if (
+        reservation.status != 'Active'
+        or reservation.check_in_time is None
+        or reservation.check_out_time is not None
+        or reservation.end_time <= current
+    ):
+        return []
+
+    spot = reservation.spot
+    limit = _closing(reservation.end_time.date())
+    scheduled = _schedule_limit(spot, Lots.reservable_until(spot.lot_id))
+    if scheduled is not None:
+        limit = min(limit, scheduled)
+
+    def is_free(end):
+        overlapping = (
+            Reservation.active_overlapping(reservation.end_time, end)
+            .filter(Reservation.id != reservation.id)
+        )
+        return (
+            overlapping.filter(Reservation.spot_id == reservation.spot_id).first() is None
+            and overlapping.filter(Reservation.user_id == reservation.user_id).first() is None
+        )
+
+    return extension_ends(
+        reservation.end_time,
+        current_app.config['RESERVATION_MAX_EXTENSION_SLOTS'],
+        _slot(),
+        limit,
+        is_free,
+    )
+
+
+def extend(user, reservation_id, new_end):
+    """Move the end time to `new_end`, one of extension_options()."""
+    reservation = get_own_reservation(user, reservation_id)
+    try:
+        # Same write lock as reserve(), so the options are checked again right before saving.
+        db.session.execute(
+            db.update(Spots).where(Spots.id == reservation.spot_id).values(id=Spots.id)
+        )
+        db.session.refresh(reservation, with_for_update=True)
+        if new_end not in extension_options(reservation):
+            raise ReservationError('Esa hora ya no está disponible. Escoge otra.')
+
+        reservation.end_time = new_end
+        reservation.checkout_reminder_sent_at = None
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    return reservation

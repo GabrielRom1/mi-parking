@@ -6,7 +6,13 @@ from itsdangerous import BadData, URLSafeTimedSerializer
 from app.database import db
 from app.decorators import role_required
 from app.forms.incident_form import IncidentReportForm, ReplacementDecisionForm
-from app.forms.my_reservations_form import CancelReservationForm, CheckInForm, CheckOutForm
+from app.forms.my_reservations_form import (
+    END_TIME_FORMAT,
+    CancelReservationForm,
+    CheckInForm,
+    CheckOutForm,
+    ExtendReservationForm,
+)
 from app.forms.reservation_form import CheckoutActionForm, ReservationForm
 from app.models import Lots, Reservation, Spots, User
 from app.services import incidents, my_reservations
@@ -393,6 +399,51 @@ def _form_error_message(form):
         if errors:
             return errors[0]
     return 'No pudimos completar la acción. Inténtalo de nuevo.'
+
+
+@reservations_bp.route('/<int:reservation_id>/extend', methods=['GET'])
+@role_required()
+def extension_options(reservation_id):
+    """The choices for the new end time dropdown."""
+    try:
+        reservation = my_reservations.get_own_reservation(_current_user(), reservation_id)
+    except ReservationError as error:
+        return jsonify(message=str(error)), 404
+    form = ExtendReservationForm()
+    form.set_choices(my_reservations.extension_options(reservation))
+    return jsonify(
+        options=[{'value': value, 'label': label} for value, label in form.new_end.choices],
+    ), 200
+
+
+@reservations_bp.route('/<int:reservation_id>/extend', methods=['POST'])
+@role_required()
+def extend(reservation_id):
+    user = _current_user()
+    try:
+        reservation = my_reservations.get_own_reservation(user, reservation_id)
+    except ReservationError as error:
+        return jsonify(message=str(error)), 404
+
+    if not my_reservations.extension_options(reservation):
+        return jsonify(message='Esta reservación no se puede extender en este momento.'), 422
+    form = ExtendReservationForm()
+    if not form.validate():
+        return jsonify(message=_form_error_message(form)), 422
+    try:
+        new_end = datetime.strptime(form.new_end.data, END_TIME_FORMAT)
+    except ValueError:
+        return jsonify(message='Escoge una hora de la lista.'), 422
+
+    try:
+        reservation = my_reservations.extend(user, reservation_id, new_end)
+    except ReservationError as error:
+        return jsonify(message=str(error)), 422
+
+    return jsonify(
+        message=f'Extendimos tu reservación hasta las {_format_time(reservation.end_time)}.',
+        end_time=reservation.end_time.isoformat(),
+    ), 200
 
 
 @reservations_bp.route('/<int:reservation_id>/check-in', methods=['POST'])

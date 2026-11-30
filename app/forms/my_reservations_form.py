@@ -1,6 +1,8 @@
 from flask_wtf import FlaskForm
-from wtforms import TextAreaField
-from wtforms.validators import Length, Optional
+from wtforms import SelectField, TextAreaField
+from wtforms.validators import DataRequired, Length, Optional
+
+END_TIME_FORMAT = '%Y-%m-%dT%H:%M'
 
 
 class CancelReservationForm(FlaskForm):
@@ -16,4 +18,19 @@ class CheckInForm(FlaskForm):
 class CheckOutForm(FlaskForm):
     """SRS REQ.3.3. No fields, it only carries the CSRF token."""
 
-    # TODO REQ.3.3: "Duration Extension" dropdown for the new end time (optional field).
+
+class ExtendReservationForm(FlaskForm):
+    """Dropdown with the new end time."""
+
+    # my_reservations.extend() checks the time again before saving.
+    new_end = SelectField(
+        'Nueva hora de salida',
+        validators=[DataRequired(message='Escoge la nueva hora de salida.')],
+        validate_choice=False,
+    )
+
+    def set_choices(self, end_times):
+        self.new_end.choices = [
+            (end.strftime(END_TIME_FORMAT), end.strftime('%I:%M %p').lstrip('0'))
+            for end in end_times
+        ]
