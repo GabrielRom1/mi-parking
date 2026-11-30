@@ -18,6 +18,7 @@
 	{% set nav_items = [
 		('lots', 'Gestión', url_for('lots.index'), 'layers'),
 		('reports', 'Reportes', url_for('reports.index'), 'chart-column'),
+		('users', 'Usuarios', url_for('users.index'), 'users'),
 	] %}
 {% else %}
 	{% set home_url = url_for('reservations.index') %}
