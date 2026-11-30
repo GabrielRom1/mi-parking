@@ -40,7 +40,8 @@ class Reservation(db.Model):
 	# 	cancelation_reason varchar(500) NULL,
 	cancelation_reason = db.Column(db.String(500), nullable=True)
 
-	incident_report = db.relationship('IncidentReport', back_populates='reservation', uselist=False)
+	# Two columns in incident_reports point here, so say which one this uses.
+	incident_report = db.relationship('IncidentReport', back_populates='reservation', uselist=False, foreign_keys='IncidentReport.reservation_id')
 
 	@classmethod
 	def active_overlapping(cls, start, end):

@@ -5,9 +5,16 @@ so "freeing the spot" means the reservation stops being 'Active' or its
 end_time moves earlier.
 """
 
+from datetime import timedelta
+
+from flask import current_app
+
 from app.database import db
 from app.models import Reservation
 from app.services.reservations import ReservationError, now
+
+# How early before the start time a user can check in.
+CHECK_IN_EARLY = timedelta(minutes=10)
 
 
 def get_own_reservation(user, reservation_id):
@@ -45,6 +52,46 @@ def cancel(user, reservation_id, reason=None):
 
     reservation.status = 'Cancelled'
     reservation.cancelation_reason = (reason or '').strip() or None
+    db.session.commit()
+    return reservation
+
+
+# Check in
+
+def is_in_progress(reservation, current=None):
+    """Active, and between CHECK_IN_EARLY before the start and the end."""
+    current = current or now()
+    return (
+        reservation.status == 'Active'
+        and reservation.start_time - CHECK_IN_EARLY <= current < reservation.end_time
+    )
+
+
+def check_in(user, reservation_id):
+    """Record that the user arrived.
+
+    Allowed from CHECK_IN_EARLY before the start until the check-in grace
+    period ends. After that the scheduler cancels the reservation
+    (jobs.cancel_reservations_without_check_in).
+    """
+    reservation = get_own_reservation(user, reservation_id)
+    if reservation.status != 'Active':
+        raise ReservationError('Esta reservación ya no está activa.')
+    if reservation.check_in_time is not None:
+        raise ReservationError('Ya registraste tu llegada.')
+    current = now()
+    opens = reservation.start_time - CHECK_IN_EARLY
+    closes = reservation.start_time + timedelta(
+        minutes=current_app.config['RESERVATION_CHECK_IN_GRACE_MINUTES']
+    )
+    if current < opens:
+        raise ReservationError(
+            f"Todavía es temprano. Puedes registrar tu llegada desde las {opens.strftime('%I:%M %p').lstrip('0')}."
+        )
+    if current >= closes:
+        raise ReservationError('Ya pasó el tiempo para registrar tu llegada.')
+
+    reservation.check_in_time = current
     db.session.commit()
     return reservation
 

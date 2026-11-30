@@ -5,12 +5,13 @@ from itsdangerous import BadData, URLSafeTimedSerializer
 
 from app.database import db
 from app.decorators import role_required
-from app.forms.my_reservations_form import CancelReservationForm, CheckOutForm
+from app.forms.incident_form import IncidentReportForm, ReplacementDecisionForm
+from app.forms.my_reservations_form import CancelReservationForm, CheckInForm, CheckOutForm
 from app.forms.reservation_form import CheckoutActionForm, ReservationForm
 from app.models import Lots, Reservation, Spots, User
-from app.services import my_reservations
+from app.services import incidents, my_reservations
 from app.services.calendar import build_ics, ics_filename
-from app.services.notifications import checkout_action_url, send_email
+from app.services.notifications import checkout_action_url, send_cancellation_email, send_email
 from app.services.reservations import (
     ReservationError,
     can_use_area,
@@ -351,17 +352,21 @@ def checkout_action(token):
 @reservations_bp.route('/<int:reservation_id>/cancel', methods=['POST'])
 @role_required()
 def cancel(reservation_id):
+    user = _current_user()
     form = CancelReservationForm()
     if not form.validate():
         return jsonify(message=_form_error_message(form)), 422
     try:
-        my_reservations.cancel(_current_user(), reservation_id, form.reason.data)
+        reservation = my_reservations.cancel(user, reservation_id, form.reason.data)
     except ReservationError as error:
         return jsonify(message=str(error)), 422
 
-    # TODO REQ.3.2 step 4: send the cancellation email with send_email()
-    # (needs emails/reservation_cancelled.txt and .html, like reservation_confirmed).
-    return jsonify(message='Cancelamos tu reservación.'), 200
+    # Confirmation email.
+    email_sent = send_cancellation_email(user, reservation)
+    return jsonify(
+        message='Cancelamos tu reservación.'
+        + (' Te enviamos un correo de confirmación.' if email_sent else ''),
+    ), 200
 
 
 @reservations_bp.route('/<int:reservation_id>/check-out', methods=['POST'])
@@ -379,9 +384,128 @@ def check_out(reservation_id):
 
 
 def _form_error_message(form):
-    """Same messages as create() gives for an invalid form."""
+    """Same expired-session message as create(), otherwise the first field error."""
     if 'csrf_token' in form.errors:
         return 'Tu sesión expiró. Recarga la página e inténtalo de nuevo.'
+    for errors in form.errors.values():
+        if errors:
+            return errors[0]
     return 'No pudimos completar la acción. Inténtalo de nuevo.'
 
 
+
+
+# Check in
+
+@reservations_bp.route('/<int:reservation_id>/check-in', methods=['POST'])
+@role_required()
+def check_in(reservation_id):
+    form = CheckInForm()
+    if not form.validate():
+        return jsonify(message=_form_error_message(form)), 422
+    try:
+        my_reservations.check_in(_current_user(), reservation_id)
+    except ReservationError as error:
+        return jsonify(message=str(error)), 422
+
+    return jsonify(message='Registramos tu llegada.'), 200
+
+
+# Incident report and replacement
+
+@reservations_bp.route('/<int:reservation_id>/incident', methods=['POST'])
+@role_required()
+def report_incident(reservation_id):
+    """Save the report, then offer a replacement spot for the rest of the reservation."""
+    user = _current_user()
+    form = IncidentReportForm()
+    if not form.validate():
+        return jsonify(message=_form_error_message(form)), 422
+    try:
+        report = incidents.submit_report(
+            user, reservation_id, form.incident_type.data, form.description.data, form.uploaded_photo()
+        )
+    except ReservationError as error:
+        return jsonify(message=str(error)), 422
+
+    reservation = report.reservation
+    start, end = incidents.remaining_time(reservation)
+    spot = incidents.find_replacement(user, reservation, start)
+    if spot is None:
+        return jsonify(
+            message='Recibimos tu reporte. No hay espacios de reemplazo disponibles.',
+            report_id=report.id,
+            replacement=None,
+        ), 201
+
+    # Remember the offer, so the decision endpoint reserves this spot and not one sent by the client.
+    offers = session.get('replacement_offers', {})
+    offers[str(reservation.id)] = spot.id
+    session['replacement_offers'] = offers
+    return jsonify(
+        message='Recibimos tu reporte. Encontramos un espacio de reemplazo.',
+        report_id=report.id,
+        replacement=_spot_offer(spot, start, end),
+    ), 201
+
+
+@reservations_bp.route('/<int:reservation_id>/incident/replacement', methods=['POST'])
+@role_required()
+def replacement_decision(reservation_id):
+    """Accept or decline the replacement spot offered by report_incident()."""
+    user = _current_user()
+    form = ReplacementDecisionForm()
+    if not form.validate():
+        return jsonify(message=_form_error_message(form)), 422
+
+    offers = session.get('replacement_offers', {})
+    spot_id = offers.get(str(reservation_id))
+    if spot_id is None:
+        return jsonify(message='No tienes una oferta de reemplazo pendiente para esta reservación.'), 422
+
+    if form.decision.data == 'decline':
+        offers.pop(str(reservation_id))
+        session['replacement_offers'] = offers
+        return jsonify(message='Rechazaste el espacio de reemplazo. Tu reporte sigue abierto.'), 200
+
+    try:
+        replacement = incidents.accept_replacement(user, reservation_id, spot_id)
+    except ReservationError as error:
+        return jsonify(message=str(error)), 422
+    offers.pop(str(reservation_id))
+    session['replacement_offers'] = offers
+
+    # Same confirmation email as a new reservation.
+    spot = replacement.spot
+    email_sent = send_email(
+        user.email,
+        'Tu reservación de reemplazo en MiParking está confirmada',
+        'reservation_confirmed',
+        attachments=[(ics_filename(replacement), build_ics(replacement), 'text/calendar')],
+        user=user,
+        reservation=replacement,
+        lot=spot.lot.parent or spot.lot,
+        label=spot_label(spot),
+        floor=floor_number(spot.lot),
+    )
+    return jsonify(
+        message='Aceptaste el espacio de reemplazo. Recuerda registrar tu llegada en el nuevo espacio.'
+        + (' Te enviamos los detalles por correo.' if email_sent else ''),
+        reservation_id=replacement.id,
+        replacement=_spot_offer(spot, replacement.start_time, replacement.end_time),
+    ), 201
+
+
+def _spot_offer(spot, start, end):
+    """The lot, spot number and time slot the Replacement Offer shows (REQ.4.3 Fields)."""
+    lot = spot.lot.parent or spot.lot
+    return {
+        'spot_id': spot.id,
+        'lot': lot.name,
+        'floor': floor_number(spot.lot),
+        'label': spot_label(spot),
+        'is_accessible': bool(spot.is_accessible),
+        'start': start.isoformat(),
+        'end': end.isoformat(),
+        'time': f'{_format_time(start)} – {_format_time(end)}',
+    }

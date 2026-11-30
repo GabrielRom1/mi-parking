@@ -9,6 +9,10 @@ class CancelReservationForm(FlaskForm):
     reason = TextAreaField('Razón (opcional)', validators=[Optional(), Length(max=500)])
 
 
+class CheckInForm(FlaskForm):
+    """No fields, it only carries the CSRF token."""
+
+
 class CheckOutForm(FlaskForm):
     """SRS REQ.3.3. No fields, it only carries the CSRF token."""
 
