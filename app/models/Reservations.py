@@ -85,6 +85,7 @@ class Reservation(db.Model):
 			cls.status == 'Active',
 			cls.check_in_time.is_(None),
 			cls.start_time <= deadline,
+			db.or_(~cls.incident_report.has(), cls.end_time <= deadline),
 		)
 
 	@classmethod
