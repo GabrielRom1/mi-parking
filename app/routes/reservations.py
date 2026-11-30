@@ -483,7 +483,7 @@ def report_incident(reservation_id):
         form = IncidentReportForm()
         valid = form.validate()
     except RequestEntityTooLarge:
-        return jsonify(message='La foto no puede pasar de 5 MB.'), 413
+        return jsonify(message=incidents.PHOTO_TOO_LARGE), 413
     if not valid:
         return jsonify(message=_form_error_message(form)), 422
     try:
