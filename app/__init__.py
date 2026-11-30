@@ -7,10 +7,13 @@ from app.database import db, init_db
 # from app.extensions import bcrypt
 
 from flask_bcrypt import Bcrypt
+
+from flask_apscheduler import APScheduler
 from flask_mailman import Mail
 
 bcrypt = Bcrypt()
 mail = Mail()
+scheduler = APScheduler()
 
 
 
@@ -23,6 +26,24 @@ def create_app(config_class=Config):
     mail.init_app(app)
     init_db(app, bcrypt)
 
+
+    app.config.update(
+        SCHEDULER_API_ENABLED=False,
+    )
+
+    scheduler.init_app(app)
+    
+    from app.jobs import register_jobs
+    register_jobs(scheduler, app)
+    if not app.debug or os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
+        scheduler.start()
+
+
+
+    from app.routes.auth import auth_bp
+    from app.routes.public import public_bp
+    from app.routes.lots import lots_bp
+    from app.routes.reservations import reservations_bp
     from app import view_as
     view_as.init_app(app)
 
