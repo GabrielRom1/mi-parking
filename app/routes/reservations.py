@@ -299,6 +299,7 @@ def quick_find_result():
         starts_now=starts_now(start) if start else False,
         lot=lot,
         spot=spot,
+        preferred_lot=preferred,
         label=spot_label(spot) if spot else None,
         floor=floor_number(spot.lot) if spot else None,
         start=start,

@@ -53,6 +53,13 @@
 	{% if error %}
 		<p role="alert" class="flex items-start gap-2 rounded-lg border border-[#b00020] bg-[#fff0f2] px-3 py-3 font-semibold text-[#b00020]">{{ icon('alert-circle', 'size-5 mt-px') }}<span>{{ error }}</span></p>
 	{% elif spot %}
+		{% if preferred_lot and preferred_lot.id != lot.id %}
+			{# The chosen lot is a preference, not a filter: say when the match is from another lot. #}
+			<p data-other-lot role="status" class="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[14px] text-amber-900">
+				{{ icon('alert-circle', 'size-4 mt-0.5') }}
+				<span>No quedan espacios en <strong>{{ preferred_lot.name }}</strong> para este horario, así que te sugerimos uno en otro lote.</span>
+			</p>
+		{% endif %}
 		<div class="flex flex-col gap-1.5 rounded-xl border border-brand bg-[#fdeef0] px-4 py-3.5" aria-live="polite">
 			<p class="text-[11px] leading-4 font-bold tracking-[0.06em] text-brand uppercase">Mejor opción</p>
 			<p class="text-[17px] font-semibold">{{ lot.name }}</p>
