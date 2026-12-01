@@ -1,5 +1,5 @@
 
-from flask import Blueprint, flash, redirect, render_template, session, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from app.database import db
 from app import bcrypt
@@ -7,6 +7,7 @@ from app.forms.login_form import LoginForm
 from app.forms.register_form import RegisterForm
 from app.models import Role, User
 from app.decorators import role_required
+from app.navigation import home_url, landing_url, safe_next
 from app.view_as import start_viewing_as_user
 
 auth_bp = Blueprint('auth_bp', __name__)
@@ -44,7 +45,9 @@ def login():
             session.clear()
             session.permanent = True
             session['user_id'] = user.id
-            return redirect(_home_url_for(user))
+            # Back to the page they were trying to open, or to their home:
+            # lot management for admins, Reservar for everyone else.
+            return redirect(safe_next(user, request.args.get('next')) or home_url(user))
     return render_template(
         'login.html',
         form=form,
@@ -79,7 +82,7 @@ def register():
         db.session.add(user)
         db.session.commit()
 
-        flash('¡Cuenta creado exitosamente!', 'success')
+        flash('¡Cuenta creada exitosamente!', 'success')
         return redirect(url_for('auth_bp.login'))
 
     return render_template('register.html', form=form)
@@ -87,7 +90,7 @@ def register():
 @auth_bp.route('/logout')
 def logout():
     session.clear()
-    return redirect(url_for('public.index'))
+    return redirect(landing_url())
 
 
 @auth_bp.route('/view-as/user')

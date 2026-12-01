@@ -1,0 +1,23 @@
+{# Page frame for logged-out visitors: just the MiParking bar, linking to the landing page. #}
+{% extends "base.html" %}
+
+{% block head %}
+	{{ super() }}
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gray-50 font-body text-body text-ink">
+	<div class="h-1 bg-brand"></div>
+	<header class="border-b border-gray-200 bg-white">
+		<div class="mx-auto flex h-[68px] max-w-[1200px] items-center px-4 sm:px-6 xl:px-0">
+			<a href="{{ landing_url() }}" class="font-display text-[28px] leading-8 font-bold"><span class="text-brand">Mi</span>Parking</a>
+		</div>
+	</header>
+	<main class="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10 xl:px-0">
+		{% block content %}{% endblock %}
+	</main>
+</div>
+{% endblock %}

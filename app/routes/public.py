@@ -21,15 +21,3 @@ def _landing_images():
 def index():
     # landing page
     return render_template('index.html', landing_images=_landing_images())
-
-
-@public_bp.route('/restringida')
-@role_required()
-def restrict():
-    return 'ruta restringida'
-
-
-@public_bp.route('/restringida-admin')
-@role_required('admin')
-def restrict_admin():
-    return 'ruta restringida para admins'
