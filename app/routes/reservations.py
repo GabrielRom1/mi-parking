@@ -20,6 +20,7 @@ from app.services import incidents, my_reservations
 from app.services.calendar import build_ics, ics_filename
 from app.services.notifications import checkout_action_url, send_cancellation_email, send_email
 from app.view_as import enter_user_view_for_admins
+
 from app.services.reservations import (
     ReservationError,
     can_use_area,
@@ -217,6 +218,13 @@ def create():
             'reservations/include/confirmed.html', user=user, email_sent=email_sent, **details
         ),
     ), 201
+
+
+@reservations_bp.route('/mine', methods=['GET'])
+@role_required()
+def mine():
+    """Mis reservaciones (SRS REQ.3.2). A placeholder page until the real one replaces its template."""
+    return render_template('reservations/mine.html', user=_current_user())
 
 
 @reservations_bp.route('/<int:reservation_id>/calendar.ics', methods=['GET'])
