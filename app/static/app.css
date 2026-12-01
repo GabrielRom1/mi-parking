@@ -23,7 +23,11 @@
   --color-black-50: #f3f1ec;
   --color-black-500: #847a63;
   --color-black-700: #5b503d;
+  --color-green-50: #ebf6f0;
   --color-green-600: #1e7f4f;
+  /* Status colors (SDS): green for positive states, amber for pending ones. */
+  --color-amber-50: #fdf3e6;
+  --color-amber-700: #a35400;
 
   --text-small: 13px;
   --text-small--line-height: 18px;
