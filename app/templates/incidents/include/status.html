@@ -1,0 +1,16 @@
+{# Status pill for an incident report. Amber needs attention, green is done (SDS palette). #}
+{% set _status_classes = {
+	'Open': ('bg-amber-50 text-amber-700', 'bg-amber-700'),
+	'In Progress': ('bg-gray-100 text-black-700', 'bg-black-500'),
+	'Resolved': ('bg-green-50 text-green-600', 'bg-green-600'),
+} %}
+
+{# Column layout shared by the list header and its rows. #}
+{% set row_grid = "sm:grid-cols-[96px_minmax(0,1.6fr)_minmax(0,1fr)_120px_20px]" %}
+
+{% macro status_pill(status, label) -%}
+	{% set pill_class, dot_class = _status_classes.get(status, _status_classes['In Progress']) %}
+	<span class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-small font-semibold whitespace-nowrap {{ pill_class }}">
+		<span class="size-1.5 rounded-full {{ dot_class }}" aria-hidden="true"></span>{{ label }}
+	</span>
+{%- endmacro %}

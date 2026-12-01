@@ -1,0 +1,30 @@
+{# One incident in the list. Needs `report`, `spot`, `status_labels`, `type_labels` and `status_slugs`.
+	incidents.js swaps it for the `row_html` that a save returns. #}
+{% from 'include/icons.html' import icon %}
+{% from 'incidents/include/status.html' import status_pill, row_grid %}
+{% set reporter = report.user %}
+<li data-incident-row="{{ report.id }}" data-status="{{ status_slugs.get(report.status, '') }}">
+	<a href="{{ url_for('incidents.detail', report_id=report.id) }}" data-incident-open data-panel-url="{{ url_for('incidents.panel', report_id=report.id) }}" aria-haspopup="dialog" class="group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1.5 px-5 py-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand aria-busy:cursor-progress aria-busy:opacity-60 sm:items-center sm:px-6 {{ row_grid }} motion-reduce:transition-none">
+		<span class="leading-tight max-sm:col-span-2 max-sm:flex max-sm:items-center max-sm:justify-between">
+			<span class="block font-semibold tabular-nums">#{{ report.id }}</span>
+			<span class="block text-small text-black-500 tabular-nums">{{ report.created_at | fecha_corta }} · {{ report.created_at | hora }}</span>
+		</span>
+		<span class="min-w-0">
+			<span class="block font-semibold sm:truncate">{{ type_labels.get(report.incident_type, report.incident_type) }}</span>
+			<span class="mt-0.5 flex items-center gap-1 text-small text-black-500">
+				{{ icon('map-pin', 'size-3.5') }}
+				<span class="truncate">{% if spot %}{{ spot.lot }} · Espacio {{ spot.label }}{% else %}Sin espacio{% endif %}</span>
+			</span>
+		</span>
+		<span class="min-w-0 leading-tight max-sm:col-start-1 max-sm:row-start-3">
+			{% if reporter %}
+				<span class="block truncate">{{ reporter.first_name }} {{ reporter.last_name }}</span>
+				<span class="block truncate text-small text-black-500">{{ reporter.email }}</span>
+			{% else %}
+				<span class="block text-black-500">Usuario eliminado</span>
+			{% endif %}
+		</span>
+		<span class="max-sm:col-start-2 max-sm:row-start-2 max-sm:justify-self-end">{{ status_pill(report.status, status_labels.get(report.status, report.status)) }}</span>
+		<span class="hidden text-black-500 transition-transform group-hover:translate-x-0.5 sm:block motion-reduce:transition-none">{{ icon('chevron-right', 'size-5') }}</span>
+	</a>
+</li>

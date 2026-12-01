@@ -33,3 +33,6 @@ class Config:
     RESERVATION_OPENING_HOUR = 7
     RESERVATION_CLOSING_HOUR = 22
     RESERVATION_WINDOW_HOURS = 48
+
+    # Incident report photos (REQ.4.1). IncidentReport.photo_path is relative to this folder.
+    INCIDENT_PHOTO_FOLDER = os.path.join(basedir, 'instance', 'uploads', 'incidents')

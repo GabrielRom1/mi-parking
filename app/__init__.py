@@ -32,6 +32,7 @@ def create_app(config_class=Config):
     from app.routes.reservations import reservations_bp
     from app.routes.reports import reports_bp
     from app.routes.profile import profile_bp
+    from app.routes.incidents import incidents_bp
 
     app.register_blueprint(auth_bp, url_prefix="/")
     app.register_blueprint(public_bp, url_prefix="/")
@@ -39,6 +40,7 @@ def create_app(config_class=Config):
     app.register_blueprint(reservations_bp, url_prefix="/reservations")
     app.register_blueprint(reports_bp, url_prefix="/admin/reports")
     app.register_blueprint(profile_bp, url_prefix="/profile")
+    app.register_blueprint(incidents_bp, url_prefix="/admin/incidents")
 
     return app
 

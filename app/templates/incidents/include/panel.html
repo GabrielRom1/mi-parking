@@ -1,0 +1,164 @@
+{# Contents of the incident modal: the report's details and the review form (REQ.4.2).
+	Needs `report`, `spot`, `form`, `status_labels` and `type_labels`. #}
+{% from 'include/icons.html' import icon %}
+{% from 'incidents/include/status.html' import status_pill %}
+
+{% set section_title_class = "text-[11px] leading-4 font-bold tracking-[0.06em] text-brand uppercase" %}
+{% set term_class = "text-small font-semibold text-black-500" %}
+{% set label_class = "text-small font-semibold text-black-700" %}
+{% set input_class = "w-full rounded-lg border border-cool-gray bg-white px-3 text-body text-ink outline-none placeholder:text-black-500 focus:border-brand focus:ring-4 focus:ring-brand-100 aria-invalid:border-brand-700" %}
+{% set role_names = {'estudiante': 'Estudiante', 'empleado': 'Empleado', 'admin': 'Administrador'} %}
+{% set reservation_statuses = {'Active': 'Activa', 'Completed': 'Completada', 'Cancelled': 'Cancelada'} %}
+{% set reservation = report.reservation %}
+{% set reporter = report.user %}
+
+{% macro errors(field) -%}
+	{% for error in field.errors %}
+		<p id="{{ field.id }}-error" class="flex items-start gap-1 text-small text-brand-700 motion-safe:animate-error-in">
+			<span class="translate-y-[2px]">{{ icon('alert-circle', 'size-[14px]') }}</span>
+			<span>{{ error }}</span>
+		</p>
+	{% endfor %}
+{%- endmacro %}
+
+{% macro detail(term) -%}
+	<div class="flex flex-col gap-0.5">
+		<dt class="{{ term_class }}">{{ term }}</dt>
+		<dd>{{ caller() }}</dd>
+	</div>
+{%- endmacro %}
+
+<form method="post" action="{{ url_for('incidents.update', report_id=report.id) }}" data-incident-form novalidate class="flex min-h-0 flex-1 flex-col">
+	{{ form.hidden_tag() }}
+
+	<div class="flex items-start gap-4 border-b border-gray-200 px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
+		<div class="min-w-0 flex-1">
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+				<h2 id="incident-title" class="font-display text-[26px] leading-8 font-semibold">Incidente #{{ report.id }}</h2>
+				{{ status_pill(report.status, status_labels.get(report.status, report.status)) }}
+			</div>
+			<p id="incident-desc" class="mt-1 flex items-center gap-1.5 text-black-700">
+				{{ icon('clock', 'size-4') }}
+				<span>Reportado el {{ report.created_at | fecha }} de {{ report.created_at.year }} a las {{ report.created_at | hora }}</span>
+			</p>
+		</div>
+		{# formmethod="dialog" closes the <dialog> even without JavaScript. #}
+		<button type="submit" formmethod="dialog" formnovalidate aria-label="Cerrar" class="-mt-1.5 -mr-3 grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-black-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-200 sm:-mr-4">{{ icon('x', 'size-5') }}</button>
+	</div>
+
+	<div class="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_320px]">
+		<div class="flex flex-col gap-5 px-5 py-5 sm:px-7 sm:py-6">
+			<section aria-labelledby="incident-report-title" class="flex flex-col gap-4">
+				<h3 id="incident-report-title" class="{{ section_title_class }}">Reporte</h3>
+				<dl class="flex flex-col gap-4">
+					{% call detail('Tipo de incidente') %}
+						<span class="font-semibold">{{ type_labels.get(report.incident_type, report.incident_type) }}</span>
+					{% endcall %}
+					{% call detail('Descripción') %}
+						{% if report.description %}
+							<p class="whitespace-pre-line">{{ report.description }}</p>
+						{% else %}
+							<p class="text-black-500">El usuario no añadió una descripción.</p>
+						{% endif %}
+					{% endcall %}
+					{% call detail('Foto') %}
+						{% if report.photo_path %}
+							<a href="{{ url_for('incidents.photo', report_id=report.id) }}" target="_blank" rel="noopener" class="mt-1 block overflow-hidden rounded-xl border border-gray-200 bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+								<img src="{{ url_for('incidents.photo', report_id=report.id) }}" alt="Foto del incidente #{{ report.id }}" class="max-h-[280px] w-full object-contain">
+							</a>
+							<p class="mt-1.5 text-small text-black-500">Haz clic en la foto para verla en tamaño completo.</p>
+						{% else %}
+							<p class="mt-1 flex items-center gap-2 rounded-xl border border-dashed border-cool-gray px-4 py-4 text-black-500">{{ icon('image-off', 'size-5') }}El usuario no adjuntó una foto.</p>
+						{% endif %}
+					{% endcall %}
+				</dl>
+			</section>
+
+			<div class="h-px shrink-0 bg-gray-200"></div>
+
+			<section aria-labelledby="incident-reservation-title" class="flex flex-col gap-4">
+				<h3 id="incident-reservation-title" class="{{ section_title_class }}">Reservación</h3>
+				{% if reservation %}
+					<dl class="grid gap-4 sm:grid-cols-2">
+						{% call detail('Lote') %}
+							{% if spot %}<span class="font-semibold">{{ spot.lot }}</span>{% else %}<span class="text-black-500">Sin lote</span>{% endif %}
+						{% endcall %}
+						{% call detail('Espacio') %}
+							{% if spot %}
+								Espacio {{ spot.label }} · Piso {{ spot.floor }}{% if spot.is_accessible %} <span class="text-black-500">(accesible)</span>{% endif %}
+							{% else %}
+								<span class="text-black-500">Sin espacio</span>
+							{% endif %}
+						{% endcall %}
+						{% call detail('Fecha') %}
+							<span class="block first-letter:uppercase">{{ reservation.start_time | fecha }}</span>
+						{% endcall %}
+						{% call detail('Horario') %}
+							<span class="tabular-nums">{{ reservation.start_time | hora }} – {{ reservation.end_time | hora }}</span>
+						{% endcall %}
+						{% call detail('Estado de la reservación') %}
+							{{ reservation_statuses.get(reservation.status, reservation.status) }}
+						{% endcall %}
+						{% call detail('Llegada y salida') %}
+							<span class="tabular-nums">
+								{{ reservation.check_in_time | hora if reservation.check_in_time else 'Sin llegada' }}
+								–
+								{{ reservation.check_out_time | hora if reservation.check_out_time else 'sin salida' }}
+							</span>
+						{% endcall %}
+					</dl>
+				{% else %}
+					<p class="text-black-500">La reservación de este reporte ya no existe.</p>
+				{% endif %}
+			</section>
+		</div>
+
+		<div class="flex flex-col gap-5 border-gray-200 bg-black-50 px-5 py-5 max-md:border-t sm:px-7 sm:py-6 md:border-l">
+			<section aria-labelledby="incident-reporter-title" class="flex flex-col gap-3">
+				<h3 id="incident-reporter-title" class="{{ section_title_class }}">Reportado por</h3>
+				{% if reporter %}
+					<div class="flex items-center gap-3">
+						<span class="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 font-semibold text-brand" aria-hidden="true">{{ (reporter.first_name[:1] ~ reporter.last_name[:1]) | upper }}</span>
+						<div class="min-w-0 leading-tight">
+							<p class="truncate font-semibold">{{ reporter.first_name }} {{ reporter.last_name }}</p>
+							<a href="mailto:{{ reporter.email }}" class="block truncate text-small text-brand underline-offset-2 hover:underline">{{ reporter.email }}</a>
+						</div>
+					</div>
+					<p class="self-start rounded-full bg-white px-2.5 py-0.5 text-small font-semibold">{{ role_names.get(reporter.role.name, reporter.role.name) if reporter.role else 'Sin rol' }}</p>
+				{% else %}
+					<p class="text-black-500">El usuario que hizo este reporte ya no existe.</p>
+				{% endif %}
+			</section>
+
+			<div class="h-px shrink-0 bg-gray-200"></div>
+
+			<section aria-labelledby="incident-review-title" class="flex flex-col gap-4">
+				<div>
+					<h3 id="incident-review-title" class="{{ section_title_class }}">Revisión</h3>
+					<p class="mt-1 text-small text-black-700">El usuario que hizo el reporte verá el estado actualizado.</p>
+				</div>
+				<div class="flex flex-col gap-1.5">
+					<label for="{{ form.status.id }}" class="{{ label_class }}">{{ form.status.label.text }} *</label>
+					{{ form.status(class_=input_class ~ ' h-10 cursor-pointer', **({'aria-invalid': 'true', 'aria-describedby': form.status.id ~ '-error'} if form.status.errors else {})) }}
+					{{ errors(form.status) }}
+				</div>
+				<div class="flex flex-col gap-1.5">
+					<label for="{{ form.admin_notes.id }}" class="{{ label_class }}">{{ form.admin_notes.label.text }}</label>
+					{{ form.admin_notes(class_=input_class ~ ' min-h-32 resize-y py-2', rows=5, maxlength=500, placeholder='Ej. Se contactó a seguridad para remover el vehículo.', **({'aria-invalid': 'true', 'aria-describedby': form.admin_notes.id ~ '-error'} if form.admin_notes.errors else {'aria-describedby': form.admin_notes.id ~ '-help'})) }}
+					<p id="{{ form.admin_notes.id }}-help" class="text-small text-black-500">Opcional. Máximo 500 caracteres.</p>
+					{{ errors(form.admin_notes) }}
+				</div>
+			</section>
+		</div>
+	</div>
+
+	<div class="flex items-center gap-3 border-t border-gray-200 px-5 py-4 sm:px-7">
+		<p class="flex-1 text-small text-black-500">* Requerido</p>
+		<button type="submit" formmethod="dialog" formnovalidate class="btn btn-ghost">Cancelar</button>
+		<button type="submit" data-submit class="btn btn-primary pl-3.5">
+			<span data-submit-idle>{{ icon('check-circle') }}</span>
+			<span data-submit-busy hidden>{{ icon('loader', 'size-[18px] motion-safe:animate-spin') }}</span>
+			<span data-submit-label>Guardar cambios</span>
+		</button>
+	</div>
+</form>

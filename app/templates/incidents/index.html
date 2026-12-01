@@ -1,0 +1,87 @@
+{% extends "admin/layout.html" %}
+{% from 'include/icons.html' import icon %}
+{% from 'incidents/include/status.html' import row_grid %}
+
+{% set active_nav = 'incidents' %}
+{% set overline_class = "text-[11px] leading-4 font-bold tracking-[0.06em] text-black-500 uppercase" %}
+{% set segment_class = "inline-flex h-9 items-center gap-1.5 rounded-md px-3.5 whitespace-nowrap text-black-700 hover:text-ink aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-sm" %}
+{% set filter_names = {'open': 'Abiertos', 'in-progress': 'En progreso', 'resolved': 'Resueltos'} %}
+
+{% macro segment(label, key, value=none) -%}
+	<a href="{{ url_for('incidents.index', status=value) if value else url_for('incidents.index') }}" {% if value == status_filter %}aria-current="page"{% endif %} class="{{ segment_class }}">
+		{{ label }}<span data-count="{{ key }}" class="rounded-full bg-gray-200/70 px-1.5 text-small font-semibold tabular-nums">{{ counts[key] }}</span>
+	</a>
+{%- endmacro %}
+
+{% block title %}{% if open_report %}Incidente #{{ open_report.id }}{% else %}Incidentes{% endif %} - MiParking{% endblock %}
+
+{% block content %}
+<div data-incidents-page data-status-filter="{{ status_filter or '' }}" data-list-url="{{ url_for('incidents.index') }}" class="flex flex-col gap-6">
+	<div class="flex flex-col gap-1.5">
+		<h1 class="font-display text-[36px] leading-10 font-semibold">Reportes de incidentes</h1>
+		<p class="text-black-700">Incidentes reportados por usuarios cuando su espacio reservado no estaba disponible. Abre un reporte para ver sus detalles y actualizar su estado.</p>
+	</div>
+
+	<nav aria-label="Filtrar por estado" class="flex max-w-full self-start overflow-x-auto rounded-lg bg-gray-100 p-1">
+		{{ segment('Todos', 'all') }}
+		{% for value in status_filters %}
+			{{ segment(filter_names[value], value, value) }}
+		{% endfor %}
+	</nav>
+
+	<section aria-labelledby="incident-list-title" class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+		<h2 id="incident-list-title" class="sr-only">
+			{{ filter_names[status_filter] if status_filter else 'Todos los incidentes' }}
+		</h2>
+
+		<div data-incident-list-head aria-hidden="true" {% if not reports %}hidden{% endif %}>
+			<div class="{{ overline_class }} hidden gap-4 border-b border-gray-200 bg-black-50 px-6 py-2.5 sm:grid {{ row_grid }}">
+				<span>Incidente</span><span>Tipo y espacio</span><span>Reportado por</span><span>Estado</span><span></span>
+			</div>
+		</div>
+		<ul data-incident-list class="divide-y divide-gray-200">
+			{% for report, spot in reports %}
+				{% include 'incidents/include/row.html' %}
+			{% endfor %}
+		</ul>
+
+		<div data-incident-empty {% if reports %}hidden{% endif %} class="px-6 py-14 text-center">
+			<span class="mx-auto mb-3 grid size-10 place-items-center rounded-full bg-gray-100 text-black-700">{{ icon('triangle-alert', 'size-5') }}</span>
+			{% if status_filter %}
+				<p class="font-semibold">No hay incidentes {{ filter_names[status_filter] | lower }}.</p>
+				<p class="mt-1 text-black-700"><a href="{{ url_for('incidents.index') }}" class="text-brand underline underline-offset-2 hover:no-underline">Ver todos los incidentes</a></p>
+			{% else %}
+				<p class="font-semibold">No hay reportes de incidentes.</p>
+				<p class="mt-1 text-black-700">Aquí aparecerán los incidentes que reporten los usuarios.</p>
+			{% endif %}
+		</div>
+	</section>
+</div>
+
+{# ---- Toasts: a manual popover so they render above the modal dialog. ---- #}
+<div popover="manual" data-toasts class="inset-auto top-[88px] data-[over-dialog]:top-4 right-[max(16px,calc((100vw-1200px)/2))] pointer-events-none m-0 w-[400px] max-w-[calc(100vw-32px)] overflow-visible border-0 bg-transparent p-0 font-body text-body text-ink"></div>
+
+<template id="toast-template">
+	<div data-toast class="group pointer-events-auto flex items-center gap-3 rounded-[10px] border border-gray-200 bg-white py-3.5 pr-3 pl-4 shadow-menu motion-safe:animate-toast-in data-[closing]:motion-safe:animate-toast-out">
+		<span class="w-1 self-stretch rounded-[2px] bg-green-600 group-data-[tone=error]:bg-brand-700"></span>
+		<span class="text-green-600 group-data-[tone=error]:hidden">{{ icon('check-circle', 'size-5') }}</span>
+		<span class="hidden text-brand-700 group-data-[tone=error]:block">{{ icon('alert-circle', 'size-5') }}</span>
+		<div class="min-w-0 flex-1">
+			<p class="font-semibold" data-toast-title></p>
+			<p class="mt-0.5 text-small text-black-700" data-toast-message></p>
+		</div>
+		<button type="button" data-toast-close aria-label="Cerrar" class="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-black-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-200">{{ icon('x', 'size-4') }}</button>
+	</div>
+</template>
+
+{# ---- Incident modal. incidents.js fills it from incidents.panel; /admin/incidents/<id> renders it open. ---- #}
+<dialog data-incident-dialog aria-labelledby="incident-title" aria-describedby="incident-desc" {% if open_report %}open data-open-on-load{% endif %} class="inset-0 mx-auto my-auto max-h-[calc(100dvh-32px)] w-[960px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl bg-white p-0 font-body text-body text-ink shadow-modal backdrop:bg-ink/45 open:flex">
+	<div data-incident-panel class="flex min-h-0 flex-1 flex-col">
+		{% if open_report %}
+			{% with report = open_report %}{% include 'incidents/include/panel.html' %}{% endwith %}
+		{% endif %}
+	</div>
+</dialog>
+
+<script src="{{ url_for('static', filename='js/incidents.js') }}" defer></script>
+{% endblock %}
