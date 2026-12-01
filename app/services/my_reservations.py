@@ -14,7 +14,6 @@ from app.services.reservations import (
 )
 
 # How early before the start time a user can check in.
-CHECK_IN_EARLY = timedelta(minutes=10)
 
 MAX_REASON_LENGTH = 500
 
@@ -76,11 +75,17 @@ def cancel(user, reservation_id, reason=None):
 # Check in
 
 def is_in_progress(reservation, current=None):
-    """Active, and between CHECK_IN_EARLY before the start and the end."""
+    """Active, and between check_in_opens() and the end."""
     current = current or now()
     return (
         reservation.status == 'Active'
-        and reservation.start_time - CHECK_IN_EARLY <= current < reservation.end_time
+        and check_in_opens(reservation) <= current < reservation.end_time
+    )
+
+def check_in_opens(reservation):
+    """The earliest time the user can check in: RESERVATION_CHECK_IN_EARLY_MINUTES before the start."""
+    return reservation.start_time - timedelta(
+        minutes=current_app.config['RESERVATION_CHECK_IN_EARLY_MINUTES']
     )
 
 
@@ -92,7 +97,7 @@ def check_in(user, reservation_id):
     if reservation.check_in_time is not None:
         raise ReservationError('Ya registraste tu llegada.')
     current = now()
-    opens = reservation.start_time - CHECK_IN_EARLY
+    opens = check_in_opens(reservation)
     closes = reservation.start_time + timedelta(
         minutes=current_app.config['RESERVATION_CHECK_IN_GRACE_MINUTES']
     )
@@ -115,8 +120,6 @@ def check_out(user, reservation_id):
     reservation = get_own_reservation(user, reservation_id)
     if reservation.status != 'Active':
         raise ReservationError('Esta reservación ya no está activa.')
-    if reservation.start_time > now():
-        raise ReservationError('Esta reservación aún no comienza. Puedes cancelarla.')
     if reservation.check_in_time is None:
         raise ReservationError('Primero tienes que registrar tu llegada.')
     return check_out_reservation(reservation)
