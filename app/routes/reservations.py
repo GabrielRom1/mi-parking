@@ -20,6 +20,8 @@ from app.services import incidents, my_reservations
 from app.services.calendar import build_ics, ics_filename
 from app.services.notifications import checkout_action_url, send_email, send_cancellation_email
 from app.view_as import enter_user_view_for_admins
+
+>>>>>>>>> Temporary merge branch 2
 from app.services.reservations import (
     ReservationError,
     can_use_area,
