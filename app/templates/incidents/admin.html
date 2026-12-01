@@ -1,0 +1,19 @@
+{# Incident reports for admins (SRS REQ.4.2). Placeholder so the navigation flow works:
+	replace this page's content, and keep the incidents.admin_index route. #}
+{% extends "admin/layout.html" %}
+{% from 'include/message_card.html' import message_card %}
+
+{% set active_nav = 'incidents' %}
+
+{% block title %}Incidentes - MiParking{% endblock %}
+
+{% block content %}
+	{{ message_card(
+		'alert-circle',
+		'Próximamente',
+		'Incidentes',
+		'Aquí verás los reportes de incidentes de los usuarios y podrás actualizar su estado.',
+		url_for('lots.index'),
+		'Volver a Gestión',
+	) }}
+{% endblock %}
