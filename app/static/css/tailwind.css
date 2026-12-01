@@ -2093,11 +2093,11 @@
     .sm\:grid-cols-\[56px_minmax\(0\,1fr\)_minmax\(0\,260px\)_20px\] {
       grid-template-columns: 56px minmax(0,1fr) minmax(0,260px) 20px;
     }
-    .sm\:grid-cols-\[96px_minmax\(0\,1\.6fr\)_minmax\(0\,1fr\)_120px_20px\] {
-      grid-template-columns: 96px minmax(0,1.6fr) minmax(0,1fr) 120px 20px;
-    }
     .sm\:grid-cols-\[140px_1fr\] {
       grid-template-columns: 140px 1fr;
+    }
+    .sm\:grid-cols-\[150px_minmax\(0\,1\.6fr\)_minmax\(0\,1fr\)_120px_20px\] {
+      grid-template-columns: 150px minmax(0,1.6fr) minmax(0,1fr) 120px 20px;
     }
     .sm\:flex-row {
       flex-direction: row;
