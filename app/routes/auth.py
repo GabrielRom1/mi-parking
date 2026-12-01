@@ -13,8 +13,23 @@ from app.view_as import start_viewing_as_user
 auth_bp = Blueprint('auth_bp', __name__)
 
 
+def _home_url_for(user):
+    if user.role is not None and user.role.name == "admin":
+        return url_for("lots.index")
+    return url_for('reservations.index')
+
+
+def _signed_in_user():
+    user_id = session.get('user_id')
+    return User.get_user_by_id(user_id) if user_id is not None else None
+
+
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
+    user = _signed_in_user()
+    if user is not None:
+        return redirect(_home_url_for(user))
+
     form = LoginForm()
     credentials_error = False
 
@@ -42,6 +57,10 @@ def login():
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
 def register():
+    user = _signed_in_user()
+    if user is not None:
+        return redirect(_home_url_for(user))
+
     form = RegisterForm()
 
     if form.validate_on_submit():
