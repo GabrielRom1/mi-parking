@@ -219,13 +219,6 @@ def create():
     ), 201
 
 
-@reservations_bp.route('/mine', methods=['GET'])
-@role_required()
-def mine():
-    """Mis reservaciones (SRS REQ.3.2). A placeholder page until the real one replaces its template."""
-    return render_template('reservations/mine.html', user=_current_user())
-
-
 @reservations_bp.route('/<int:reservation_id>/calendar.ics', methods=['GET'])
 @role_required()
 def calendar(reservation_id):
@@ -367,16 +360,6 @@ def checkout_action(token):
         checked_out=reservation.check_out_time is not None,
     )
 
-
-@reservations_bp.route('/mine', methods=['GET'])
-@role_required()
-def mine():
-    """The user's active reservations: 'current' have started, 'upcoming' haven't."""
-    groups = my_reservations.my_reservations(_current_user())
-    return jsonify(
-        current=[_reservation_json(r) for r in groups['current']],
-        upcoming=[_reservation_json(r) for r in groups['upcoming']],
-    ), 200
 @reservations_bp.route('/mine', methods=['GET'])
 @role_required()
 def mine():
@@ -391,6 +374,8 @@ def mine():
         current=now(),
         spot_label=spot_label,
         form=CancelReservationForm(),
+        incident_types=incidents.INCIDENT_TYPES,
+        check_in_opens=my_reservations.check_in_opens,
     )
 
 
