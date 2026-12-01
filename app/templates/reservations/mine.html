@@ -1,0 +1,19 @@
+{# Mis reservaciones (SRS REQ.3.2, SDS Screen #5). Placeholder so the navigation flow works:
+	replace this page's content, and keep the reservations.mine route. #}
+{% extends "reservations/layout.html" %}
+{% from 'include/message_card.html' import message_card %}
+
+{% set active_nav = 'my-reservations' %}
+
+{% block title %}Mis reservaciones - MiParking{% endblock %}
+
+{% block content %}
+	{{ message_card(
+		'calendar',
+		'Próximamente',
+		'Mis reservaciones',
+		'Aquí verás tus reservaciones activas, próximas y pasadas, y podrás cancelarlas o confirmar tu salida.',
+		url_for('reservations.index'),
+		'Reservar un espacio',
+	) }}
+{% endblock %}
