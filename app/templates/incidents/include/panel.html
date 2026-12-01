@@ -28,7 +28,7 @@
 	</div>
 {%- endmacro %}
 
-<form method="post" action="{{ url_for('incidents.update', report_id=report.id) }}" data-incident-form novalidate class="flex min-h-0 flex-1 flex-col">
+<form method="post" action="{{ url_for('incidents.admin_update', report_id=report.id) }}" data-incident-form novalidate class="flex min-h-0 flex-1 flex-col">
 	{{ form.hidden_tag() }}
 
 	<div class="flex items-start gap-4 border-b border-gray-200 px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
@@ -63,8 +63,8 @@
 					{% endcall %}
 					{% call detail('Foto') %}
 						{% if report.photo_path %}
-							<a href="{{ url_for('incidents.photo', report_id=report.id) }}" target="_blank" rel="noopener" class="mt-1 block overflow-hidden rounded-xl border border-gray-200 bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-								<img src="{{ url_for('incidents.photo', report_id=report.id) }}" alt="Foto del incidente #{{ report.id }}" class="max-h-[280px] w-full object-contain">
+							<a href="{{ url_for('incidents.admin_photo', report_id=report.id) }}" target="_blank" rel="noopener" class="mt-1 block overflow-hidden rounded-xl border border-gray-200 bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+								<img src="{{ url_for('incidents.admin_photo', report_id=report.id) }}" alt="Foto del incidente #{{ report.id }}" class="max-h-[280px] w-full object-contain">
 							</a>
 							<p class="mt-1.5 text-small text-black-500">Haz clic en la foto para verla en tamaño completo.</p>
 						{% else %}

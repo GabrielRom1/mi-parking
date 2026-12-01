@@ -1,9 +1,12 @@
-"""Admin review of incident reports (SRS REQ.4.2).
+"""Incident reports (SRS Feature 4).
 
-The list page opens each report in a modal. incidents.js loads the modal's
-contents from `panel` and saves through `update` as JSON. Without JavaScript,
-`detail` renders the list with the modal already open and the form posts normally.
+Admins review reports at /admin/incidents/ (REQ.4.2). The list opens each report
+in a modal: incidents.js loads the modal's contents from `admin_panel` and saves
+through `admin_update` as JSON. Without JavaScript, `admin_detail` renders the
+list with the modal already open and the form posts normally.
 """
+
+import os
 
 from flask import (
     Blueprint,
@@ -15,18 +18,18 @@ from flask import (
     render_template,
     request,
     send_from_directory,
-    session,
     url_for,
 )
 
 from app.decorators import role_required
 from app.forms.incident_form import STATUS_LABELS, TYPE_LABELS, IncidentReviewForm
-from app.models import IncidentReport, User
+from app.models import IncidentReport
+from app.navigation import current_user
 from app.services.reservations import floor_number, spot_label
 
 incidents_bp = Blueprint('incidents', __name__)
 
-# ?status= values for the list filter, in the order the filter shows them.
+# ?status= values for the admin list filter, in the order the filter shows them.
 STATUS_FILTERS = {
     'open': 'Open',
     'in-progress': 'In Progress',
@@ -35,9 +38,16 @@ STATUS_FILTERS = {
 STATUS_SLUGS = {status: slug for slug, status in STATUS_FILTERS.items()}
 
 
-def _current_user():
-    return User.get_user_by_id(session['user_id'])
+# ========== User pages ==========
 
+@incidents_bp.route('/incidents/', methods=['GET'])
+@role_required()
+def mine():
+    # Placeholder so every link in the navigation flow leads somewhere.
+    return render_template('incidents/mine.html', user=current_user())
+
+
+# ========== Admin review (REQ.4.2) ==========
 
 def _get_report_or_404(report_id):
     report = IncidentReport.get_report_by_id(report_id)
@@ -92,12 +102,12 @@ def _render_panel(report, form):
 
 
 def _render_index(open_report=None, form=None, status=200):
-    """The list page. With `open_report`, its modal is rendered open."""
+    """The admin list. With `open_report`, its modal is rendered open."""
     status_filter = _status_filter()
     reports = IncidentReport.get_for_admin(STATUS_FILTERS.get(status_filter))
     return render_template(
         'incidents/index.html',
-        user=_current_user(),
+        user=current_user(),
         reports=[(report, _spot_details(report)) for report in reports],
         counts=_counts(),
         status_filter=status_filter,
@@ -109,30 +119,30 @@ def _render_index(open_report=None, form=None, status=200):
     ), status
 
 
-@incidents_bp.route('/', methods=['GET'])
+@incidents_bp.route('/admin/incidents/', methods=['GET'])
 @role_required('admin')
-def index():
+def admin_index():
     return _render_index()
 
 
-@incidents_bp.route('/<int:report_id>', methods=['GET'])
+@incidents_bp.route('/admin/incidents/<int:report_id>', methods=['GET'])
 @role_required('admin')
-def detail(report_id):
+def admin_detail(report_id):
     report = _get_report_or_404(report_id)
     return _render_index(report, IncidentReviewForm(formdata=None, obj=report))
 
 
-@incidents_bp.route('/<int:report_id>/panel', methods=['GET'])
+@incidents_bp.route('/admin/incidents/<int:report_id>/panel', methods=['GET'])
 @role_required('admin')
-def panel(report_id):
+def admin_panel(report_id):
     """The modal's contents, loaded by incidents.js."""
     report = _get_report_or_404(report_id)
     return _render_panel(report, IncidentReviewForm(formdata=None, obj=report))
 
 
-@incidents_bp.route('/<int:report_id>', methods=['POST'])
+@incidents_bp.route('/admin/incidents/<int:report_id>', methods=['POST'])
 @role_required('admin')
-def update(report_id):
+def admin_update(report_id):
     report = _get_report_or_404(report_id)
     form = IncidentReviewForm()
     if not form.validate_on_submit():
@@ -158,14 +168,20 @@ def update(report_id):
             ),
         )
     flash(message, 'success')
-    return redirect(url_for('incidents.index'))
+    return redirect(url_for('incidents.admin_index'))
 
 
-@incidents_bp.route('/<int:report_id>/photo', methods=['GET'])
+@incidents_bp.route('/admin/incidents/<int:report_id>/photo', methods=['GET'])
 @role_required('admin')
-def photo(report_id):
-    """The photo is only served to admins. send_from_directory rejects paths outside the folder."""
+def admin_photo(report_id):
+    """The report's photo, for admins only.
+
+    Photos are saved in instance/uploads/incidents/ and photo_path is relative to
+    instance/ (see services.incidents._save_photo). Only the file name is used, and
+    send_from_directory rejects anything outside that folder.
+    """
     report = _get_report_or_404(report_id)
     if not report.photo_path:
         abort(404)
-    return send_from_directory(current_app.config['INCIDENT_PHOTO_FOLDER'], report.photo_path)
+    name = report.photo_path.replace('\\', '/').rsplit('/', 1)[-1]
+    return send_from_directory(os.path.join(current_app.instance_path, 'uploads', 'incidents'), name)

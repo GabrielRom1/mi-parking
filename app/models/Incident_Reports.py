@@ -28,7 +28,7 @@ class IncidentReport(db.Model):
 	# reservation_id int NOT NULL,
 	# FOREIGN KEY (reservation_id) REFERENCES reservations(id) unique,
 	reservation_id = db.Column(db.Integer, db.ForeignKey('reservations.id'), nullable=False, unique=True)
-	reservation = db.relationship('Reservation', back_populates='incident_report', uselist=False)
+	reservation = db.relationship('Reservation', back_populates='incident_report', uselist=False, foreign_keys=[reservation_id])
 
 	# description varchar(500) NULL,
 	description = db.Column(db.String(500), nullable=True)
@@ -44,6 +44,11 @@ class IncidentReport(db.Model):
 
 	# admin_notes varchar(500) NULL,
 	admin_notes = db.Column(db.String(500), nullable=True)
+
+	# replacement_reservation_id int NULL,
+	# FOREIGN KEY (replacement_reservation_id) REFERENCES reservations(id),
+	replacement_reservation_id = db.Column(db.Integer, db.ForeignKey('reservations.id'), nullable=True)
+	replacement_reservation = db.relationship('Reservation', foreign_keys=[replacement_reservation_id])
 
 	# created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	created_at = db.Column(db.DateTime, nullable=False, default=_puerto_rico_now)

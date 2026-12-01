@@ -46,8 +46,8 @@ CANCEL_REASONS = (
     "Voy a llegar en transporte público.",
 )
 
-PHOTO_VEHICLE = "demo-vehiculo-no-autorizado.png"
-PHOTO_BLOCKED = "demo-espacio-bloqueado.png"
+PHOTO_VEHICLE = "uploads/incidents/demo-vehiculo-no-autorizado.png"
+PHOTO_BLOCKED = "uploads/incidents/demo-espacio-bloqueado.png"
 
 
 def seed_demo_activity():
@@ -294,10 +294,10 @@ class _Seeder:
 # ---- Demo photos ----
 
 def _write_demo_photos():
-    folder = current_app.config['INCIDENT_PHOTO_FOLDER']
-    os.makedirs(folder, exist_ok=True)
-    for name, drawing in ((PHOTO_VEHICLE, _vehicle_scene()), (PHOTO_BLOCKED, _blocked_scene())):
-        path = os.path.join(folder, name)
+    """Save the photos where services.incidents saves uploads (photo_path is relative to instance/)."""
+    for relative, drawing in ((PHOTO_VEHICLE, _vehicle_scene()), (PHOTO_BLOCKED, _blocked_scene())):
+        path = os.path.join(current_app.instance_path, *relative.split('/'))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         if not os.path.exists(path):
             with open(path, 'wb') as file:
                 file.write(_png(*drawing))

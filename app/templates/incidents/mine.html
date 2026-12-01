@@ -1,0 +1,19 @@
+{# Mis reportes (SRS REQ.4.1/4.2). Placeholder so the navigation flow works:
+	replace this page's content, and keep the incidents.mine route. #}
+{% extends "reservations/layout.html" %}
+{% from 'include/message_card.html' import message_card %}
+
+{% set active_nav = 'my-reports' %}
+
+{% block title %}Mis reportes - MiParking{% endblock %}
+
+{% block content %}
+	{{ message_card(
+		'file-text',
+		'Próximamente',
+		'Mis reportes',
+		'Aquí verás los reportes de incidentes que hayas enviado y su estado.',
+		url_for('reservations.index'),
+		'Volver a Reservar',
+	) }}
+{% endblock %}

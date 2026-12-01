@@ -4,7 +4,7 @@
 {% from 'incidents/include/status.html' import status_pill, row_grid %}
 {% set reporter = report.user %}
 <li data-incident-row="{{ report.id }}" data-status="{{ status_slugs.get(report.status, '') }}">
-	<a href="{{ url_for('incidents.detail', report_id=report.id) }}" data-incident-open data-panel-url="{{ url_for('incidents.panel', report_id=report.id) }}" aria-haspopup="dialog" class="group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1.5 px-5 py-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand aria-busy:cursor-progress aria-busy:opacity-60 sm:items-center sm:px-6 {{ row_grid }} motion-reduce:transition-none">
+	<a href="{{ url_for('incidents.admin_detail', report_id=report.id) }}" data-incident-open data-panel-url="{{ url_for('incidents.admin_panel', report_id=report.id) }}" aria-haspopup="dialog" class="group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1.5 px-5 py-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand aria-busy:cursor-progress aria-busy:opacity-60 sm:items-center sm:px-6 {{ row_grid }} motion-reduce:transition-none">
 		<span class="leading-tight max-sm:col-span-2 max-sm:flex max-sm:items-center max-sm:justify-between">
 			<span class="block font-semibold tabular-nums">#{{ report.id }}</span>
 			<span class="block text-small whitespace-nowrap text-black-500 tabular-nums">{{ report.created_at | fecha_corta }} · {{ report.created_at | hora }}</span>
