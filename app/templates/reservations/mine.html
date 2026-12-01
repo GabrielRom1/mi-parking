@@ -91,7 +91,13 @@
 			{% elif state == 'waiting' %}
 				<button type="button" data-open="incident" class="{{ secondary_button }}">{{ icon('triangle-alert') }}Reportar incidente</button>
 				<button type="button" data-open="cancel" class="{{ danger_outline }}">{{ icon('x') }}Cancelar</button>
-				<button type="button" data-check-in class="{{ primary_button }}">{{ icon('log-in') }}Check-in</button>
+				{% set closes = check_in_closes(r) %}
+				{% if current < closes %}
+					<button type="button" data-check-in class="{{ primary_button }}">{{ icon('log-in') }}Check-in</button>
+				{% else %}
+					{# The grace period is over; the scheduler will cancel it (app/jobs.py). #}
+					<button type="button" disabled title="El check-in cerró a las {{ closes | hora }}" class="{{ primary_button }}">{{ icon('log-in') }}Check-in cerrado</button>
+				{% endif %}
 			{% elif state == 'upcoming' %}
 				<a href="{{ url_for('reservations.calendar', reservation_id=r.id) }}" class="{{ secondary_button }}">{{ icon('calendar-plus') }}Añadir al calendario</a>
 				<button type="button" data-open="cancel" class="{{ danger_outline }}">{{ icon('x') }}Cancelar</button>
@@ -151,7 +157,6 @@
 		<p class="text-ink/70">Reservaciones próximas, en curso y pasadas. Haz check out temprano para liberar tu espacio.</p>
 	</div>
 
-	<p data-page-error role="alert" hidden class="rounded-lg border border-brand/30 bg-red-50 px-4 py-3 font-semibold text-brand"></p>
 
 	<div class="flex flex-wrap items-center gap-3">
 		<label class="relative w-full sm:w-[340px]">
@@ -294,6 +299,8 @@
 		</div>
 	</form>
 </dialog>
+
+{% include 'include/toasts.html' %}
 
 <script src="{{ url_for('static', filename='js/my_reservations.js') }}" defer></script>
 {% endif %}

@@ -365,6 +365,7 @@ def checkout_action(token):
 @role_required()
 def mine():
     user = _current_user()
+    my_reservations.cancel_no_shows(user)
     active = my_reservations.my_reservations(user)
     return render_template(
         'reservations/mine.html',
@@ -377,6 +378,7 @@ def mine():
         form=CancelReservationForm(),
         incident_types=incidents.INCIDENT_TYPES,
         check_in_opens=my_reservations.check_in_opens,
+        check_in_closes=my_reservations.check_in_closes,
     )
 
 

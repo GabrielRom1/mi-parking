@@ -5,7 +5,6 @@
 	const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 	const GENERIC_ERROR = 'No pudimos completar la acción. Inténtalo de nuevo.';
 
-	const pageError = page.querySelector('[data-page-error]');
 	const dialogs = Object.fromEntries(
 		[...document.querySelectorAll('[data-dialog]')].map((dialog) => [dialog.dataset.dialog, dialog]),
 	);
@@ -33,6 +32,56 @@
 		const data = await response.json().catch(() => ({}));
 		if (!response.ok) throw new Error(data.message || GENERIC_ERROR);
 		return data;
+	}
+
+	// Toasts (include/toasts.html), the same ones Lot Management shows.
+	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const toastLayer = document.querySelector('[data-toasts]');
+	const PENDING_TOAST = 'my-reservations-toast';
+
+	function dismissToast(toast) {
+		if (!toast.isConnected || toast.dataset.closing !== undefined) return;
+		const remove = () => {
+			toast.remove();
+			if (!toastLayer.childElementCount && toastLayer.hidePopover) toastLayer.hidePopover();
+		};
+		if (reduceMotion.matches) {
+			remove();
+			return;
+		}
+		toast.dataset.closing = '';
+		toast.addEventListener('animationend', remove, { once: true });
+		setTimeout(remove, 400);
+	}
+
+	function showToast({ tone = 'success', title, message }) {
+		const toast = document.querySelector('#toast-template').content.firstElementChild.cloneNode(true);
+		toast.dataset.tone = tone;
+		toast.setAttribute('role', tone === 'error' ? 'alert' : 'status');
+		toast.querySelector('[data-toast-title]').textContent = title;
+		toast.querySelector('[data-toast-message]').textContent = message || '';
+		toast.querySelector('[data-toast-close]').addEventListener('click', () => dismissToast(toast));
+		toastLayer.replaceChildren(toast);
+		if (toastLayer.showPopover) {
+			// Re-open so it stays above any dialog that is open.
+			if (toastLayer.matches(':popover-open')) toastLayer.hidePopover();
+			toastLayer.showPopover();
+		}
+		setTimeout(() => dismissToast(toast), tone === 'error' ? 8000 : 5000);
+	}
+
+	// The actions reload the page to show the new state, so the toast waits in sessionStorage.
+	function reloadWithToast(title, message) {
+		sessionStorage.setItem(PENDING_TOAST, JSON.stringify({ title, message }));
+		window.location.reload();
+	}
+
+	const pending = sessionStorage.getItem(PENDING_TOAST);
+	if (pending) {
+		sessionStorage.removeItem(PENDING_TOAST);
+		try {
+			showToast(JSON.parse(pending));
+		} catch {}
 	}
 
 	function showError(dialog, message) {
@@ -158,13 +207,11 @@
 		const checkIn = event.target.closest('[data-check-in]');
 		if (checkIn) {
 			checkIn.disabled = true;
-			pageError.hidden = true;
 			try {
-				await post(info.urls.check_in, new FormData(dialogs.cancel.querySelector('[data-form]')));
-				window.location.reload();
+				const data = await post(info.urls.check_in, new FormData(dialogs.cancel.querySelector('[data-form]')));
+				reloadWithToast('Check-in registrado', data.message);
 			} catch (error) {
-				pageError.textContent = error.message;
-				pageError.hidden = false;
+				showToast({ tone: 'error', title: 'No se pudo hacer check-in', message: error.message });
 				checkIn.disabled = false;
 			}
 		}
@@ -196,8 +243,8 @@
 		event.preventDefault();
 		const dialog = dialogs.cancel;
 		submitDialog(dialog, dialog.querySelector('[data-submit]'), async () => {
-			await post(dialog.info.urls.cancel, new FormData(event.target));
-			window.location.reload();
+			const data = await post(dialog.info.urls.cancel, new FormData(event.target));
+			reloadWithToast('Reservación cancelada', data.message);
 		});
 	});
 
@@ -207,16 +254,16 @@
 		submitDialog(dialog, dialog.querySelector('[data-submit]'), async () => {
 			const body = new FormData(event.target);
 			body.delete('new_end');
-			await post(dialog.info.urls.check_out, body);
-			window.location.reload();
+			const data = await post(dialog.info.urls.check_out, body);
+			reloadWithToast('Check-out registrado', data.message);
 		});
 	});
 
 	dialogs.checkout.querySelector('[data-extend]').addEventListener('click', (event) => {
 		const dialog = dialogs.checkout;
 		submitDialog(dialog, event.currentTarget, async () => {
-			await post(dialog.info.urls.extend, new FormData(dialog.querySelector('[data-form]')));
-			window.location.reload();
+			const data = await post(dialog.info.urls.extend, new FormData(dialog.querySelector('[data-form]')));
+			reloadWithToast('Reservación extendida', data.message);
 		});
 	});
 
@@ -305,9 +352,9 @@
 		submitDialog(dialog, dialog.querySelector('[data-submit]'), async () => {
 			const body = new FormData(event.target);
 			body.append('decision', 'accept');
-			await post(dialog.info.urls.replacement, body);
+			const data = await post(dialog.info.urls.replacement, body);
 			dialog.decided = true;
-			window.location.reload();
+			reloadWithToast('Te movimos de espacio', data.message);
 		});
 	});
 

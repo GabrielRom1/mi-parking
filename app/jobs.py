@@ -12,28 +12,14 @@ from app.services.notifications import (
     send_checkout_reminder_email,
     send_scheduled_action_admin_notice,
 )
+from app.services.my_reservations import cancel_no_shows
 from app.services.reservations import extension_available, now
 
 
 def cancel_reservations_without_check_in(app):
     with app.app_context():
-        grace_minutes = app.config['RESERVATION_CHECK_IN_GRACE_MINUTES']
-        deadline = now() - timedelta(minutes=grace_minutes)
-
-        reservations = Reservation.active_without_check_in_before(deadline).all()
-
-        for reservation in reservations:
-            reservation.status = 'Cancelled'
-            reservation.cancelation_reason = (
-                'Sin check-in dentro del periodo de gracia'
-            )
-
+        reservations = cancel_no_shows()
         if reservations:
-            db.session.commit()
-
-            for reservation in reservations:
-                send_cancellation_email(reservation.user, reservation)
-
             app.logger.info('Se cancelaron %s reservaciones', len(reservations))
 
 
