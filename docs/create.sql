@@ -62,6 +62,8 @@ CREATE TABLE incident_reports (
 	incident_type ENUM('Spot Occupied by Unauthorized Vehicle', 'Spot Blocked/Inaccessible', 'Other') NOT NULL,
 	status ENUM('Open', 'In Progress', 'Resolved') NOT NULL,
 	admin_notes varchar(500) NULL,
+	replacement_reservation_id int NULL,
 	FOREIGN KEY (user_id) REFERENCES users(id),
-	FOREIGN KEY (reservation_id) REFERENCES reservations(id)
+	FOREIGN KEY (reservation_id) REFERENCES reservations(id),
+	FOREIGN KEY (replacement_reservation_id) REFERENCES reservations(id)
 );

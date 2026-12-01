@@ -7,7 +7,7 @@
 				<p style="margin:0 0 16px;font-size:24px;font-weight:bold;"><span style="color:#e70033;">Mi</span>Parking</p>
 				<p style="margin:0 0 16px;">Hola {{ user.first_name }}, tu reservación fue cancelada.</p>
 				<p style="margin:0 0 8px;"><strong>Reservación:</strong> #{{ reservation.id }}</p>
-				<p style="margin:0;"><strong>Motivo:</strong> {{ reservation.cancelation_reason }}</p>
+				<p style="margin:0;"><strong>Motivo:</strong> {{ reservation.cancelation_reason or 'No se indicó' }}</p>
 			</div>
 		</div>
 	</body>
