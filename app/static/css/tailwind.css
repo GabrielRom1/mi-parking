@@ -528,6 +528,9 @@
   .h-16 {
     height: calc(var(--spacing) * 16);
   }
+  .h-32 {
+    height: calc(var(--spacing) * 32);
+  }
   .h-\[14px\] {
     height: 14px;
   }
@@ -557,6 +560,9 @@
   }
   .max-h-72 {
     max-height: calc(var(--spacing) * 72);
+  }
+  .max-h-80 {
+    max-height: calc(var(--spacing) * 80);
   }
   .max-h-\[264px\] {
     max-height: 264px;
@@ -641,6 +647,9 @@
   }
   .w-\[680px\] {
     width: 680px;
+  }
+  .w-\[860px\] {
+    width: 860px;
   }
   .w-\[920px\] {
     width: 920px;
@@ -857,6 +866,9 @@
   .gap-\[3px\] {
     gap: 3px;
   }
+  .gap-x-2 {
+    column-gap: calc(var(--spacing) * 2);
+  }
   .gap-x-3 {
     column-gap: calc(var(--spacing) * 3);
   }
@@ -868,6 +880,9 @@
   }
   .gap-x-6 {
     column-gap: calc(var(--spacing) * 6);
+  }
+  .gap-y-0\.5 {
+    row-gap: calc(var(--spacing) * 0.5);
   }
   .gap-y-1 {
     row-gap: var(--spacing);
@@ -2352,6 +2367,9 @@
     }
     .md\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .md\:grid-cols-\[minmax\(0\,1fr\)_300px\] {
+      grid-template-columns: minmax(0,1fr) 300px;
     }
     .md\:grid-cols-\[minmax\(0\,1fr\)_320px\] {
       grid-template-columns: minmax(0,1fr) 320px;

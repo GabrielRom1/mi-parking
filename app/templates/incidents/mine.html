@@ -1,19 +1,171 @@
-{# Mis reportes (SRS REQ.4.1/4.2). Placeholder so the navigation flow works:
-	replace this page's content, and keep the incidents.mine route. #}
 {% extends "reservations/layout.html" %}
+{% from 'include/icons.html' import icon %}
 {% from 'include/message_card.html' import message_card %}
+{% from 'incidents/include/status.html' import status_pill %}
 
 {% set active_nav = 'my-reports' %}
+{% set overline_class = "text-[11px] leading-4 font-bold tracking-[0.06em] text-black-500 uppercase" %}
+{% set segment_class = "inline-flex h-9 items-center gap-1.5 rounded-md px-3.5 whitespace-nowrap text-black-700 hover:text-ink aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-sm" %}
+{% set filter_names = {'open': 'Abiertos', 'in-progress': 'En progreso', 'resolved': 'Resueltos'} %}
+{% set status_help = {
+	'Open': 'La administración todavía no ha revisado tu reporte.',
+	'In Progress': 'La administración está atendiendo tu reporte.',
+	'Resolved': 'La administración dio tu reporte por resuelto.',
+} %}
+
+{% macro segment(label, key, value=none) -%}
+	<a href="{{ url_for('incidents.mine', status=value) if value else url_for('incidents.mine') }}" {% if value == status_filter %}aria-current="page"{% endif %} class="{{ segment_class }}">
+		{{ label }}<span class="rounded-full bg-gray-200/70 px-1.5 text-small font-semibold tabular-nums">{{ counts[key] }}</span>
+	</a>
+{%- endmacro %}
 
 {% block title %}Mis reportes - MiParking{% endblock %}
 
 {% block content %}
+{% if counts['all'] == 0 %}
 	{{ message_card(
 		'file-text',
-		'Próximamente',
+		'Sin reportes',
 		'Mis reportes',
-		'Aquí verás los reportes de incidentes que hayas enviado y su estado.',
-		url_for('reservations.index'),
-		'Volver a Reservar',
+		'No has reportado ningún incidente. Si tu espacio reservado está ocupado o bloqueado, puedes reportarlo desde Mis reservaciones durante tu reservación.',
+		url_for('reservations.mine'),
+		'Ir a Mis reservaciones',
 	) }}
+{% else %}
+<div class="flex flex-col gap-6">
+	<div class="flex flex-col gap-1.5">
+		<h1 class="font-display text-[36px] leading-10 font-semibold">Mis reportes</h1>
+		<p class="text-black-700">Los incidentes que reportaste y en qué estado está cada uno. Abre un reporte para ver sus detalles y la respuesta de la administración.</p>
+	</div>
+
+	<nav aria-label="Filtrar por estado" class="flex max-w-full self-start overflow-x-auto rounded-lg bg-gray-100 p-1">
+		{{ segment('Todos', 'all') }}
+		{% for value in status_filters %}
+			{{ segment(filter_names[value], value, value) }}
+		{% endfor %}
+	</nav>
+
+	{% if reports %}
+		<ul class="divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+			{% for report, spot, replacement in reports %}
+				<li>
+					<button type="button" data-report-open="report-{{ report.id }}" aria-haspopup="dialog" class="group flex w-full cursor-pointer items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-6 motion-reduce:transition-none">
+						<span class="min-w-0 flex-1">
+							<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+								<span class="font-semibold">{{ type_labels.get(report.incident_type, report.incident_type) }}</span>
+								<span class="text-small text-black-500 tabular-nums">#{{ report.id }}</span>
+							</span>
+							<span class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-black-500">
+								<span class="flex items-center gap-1">{{ icon('map-pin', 'size-3.5') }}{% if spot %}{{ spot.lot }} · Piso {{ spot.floor }} · Espacio {{ spot.label }}{% else %}Sin espacio{% endif %}</span>
+								<span class="flex items-center gap-1 tabular-nums">{{ icon('clock', 'size-3.5') }}{{ report.created_at | fecha_corta }} · {{ report.created_at | hora }}</span>
+							</span>
+						</span>
+						{{ status_pill(report.status, status_labels.get(report.status, report.status)) }}
+						<span class="hidden text-black-500 transition-transform group-hover:translate-x-0.5 sm:block motion-reduce:transition-none">{{ icon('chevron-right', 'size-5') }}</span>
+					</button>
+				</li>
+			{% endfor %}
+		</ul>
+
+		{# One modal per report, opened by the script at the end of the page. #}
+		{% for report, spot, replacement in reports %}
+			{% set reservation = report.reservation %}
+			<dialog id="report-{{ report.id }}" data-report-dialog aria-labelledby="report-{{ report.id }}-title" class="inset-0 mx-auto my-auto max-h-[calc(100dvh-32px)] w-[860px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl bg-white p-0 font-body text-body text-ink shadow-modal backdrop:bg-ink/45 open:flex">
+				<div class="flex items-start gap-4 border-b border-gray-200 px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
+					<div class="min-w-0 flex-1">
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+							<h2 id="report-{{ report.id }}-title" class="font-display text-[26px] leading-8 font-semibold">Incidente #{{ report.id }}</h2>
+							{{ status_pill(report.status, status_labels.get(report.status, report.status)) }}
+						</div>
+						<p class="mt-1 flex items-center gap-1.5 text-black-700">
+							{{ icon('clock', 'size-4') }}
+							<span>Reportado el {{ report.created_at | fecha }} de {{ report.created_at.year }} a las {{ report.created_at | hora }}</span>
+						</p>
+					</div>
+					<form method="dialog">
+						<button type="submit" aria-label="Cerrar" class="-mt-1.5 -mr-3 grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-black-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-200 sm:-mr-4">{{ icon('x', 'size-5') }}</button>
+					</form>
+				</div>
+
+				<div class="grid min-h-0 flex-1 gap-6 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6 md:grid-cols-[minmax(0,1fr)_300px]">
+					<div class="flex flex-col gap-4">
+						<div>
+							<p class="{{ overline_class }}">Estado</p>
+							<p class="mt-1">{{ status_help.get(report.status, '') }}</p>
+						</div>
+						<div>
+							<p class="{{ overline_class }}">Respuesta de la administración</p>
+							{% if report.admin_notes %}
+								<p class="mt-1 whitespace-pre-line">{{ report.admin_notes }}</p>
+							{% else %}
+								<p class="mt-1 text-black-500">Todavía no hay respuesta.</p>
+							{% endif %}
+						</div>
+						<div>
+							<p class="{{ overline_class }}">Tipo de incidente</p>
+							<p class="mt-1 font-semibold">{{ type_labels.get(report.incident_type, report.incident_type) }}</p>
+						</div>
+						<div>
+							<p class="{{ overline_class }}">Tu descripción</p>
+							{% if report.description %}
+								<p class="mt-1 whitespace-pre-line">{{ report.description }}</p>
+							{% else %}
+								<p class="mt-1 text-black-500">Sin descripción.</p>
+							{% endif %}
+						</div>
+						<div>
+							<p class="{{ overline_class }}">Espacio</p>
+							<p class="mt-1">{% if spot %}{{ spot.lot }} · Piso {{ spot.floor }} · Espacio {{ spot.label }}{% else %}Sin espacio{% endif %}</p>
+						</div>
+						{% if reservation %}
+							<div>
+								<p class="{{ overline_class }}">Reservación</p>
+								<p class="mt-1 tabular-nums">{{ reservation.start_time | fecha_corta }} · {{ reservation.start_time | hora }} – {{ reservation.end_time | hora }}</p>
+							</div>
+						{% endif %}
+						{% if replacement %}
+							<div class="rounded-lg bg-green-50 px-3 py-2.5 text-green-600">
+								<p class="flex items-center gap-1.5 font-semibold">{{ icon('check-circle', 'size-4') }}Aceptaste un espacio de reemplazo</p>
+								<p class="mt-0.5">{{ replacement.lot }} · Espacio {{ replacement.label }}</p>
+							</div>
+						{% endif %}
+					</div>
+					<div>
+						<p class="{{ overline_class }}">Foto</p>
+						{% if report.photo_path %}
+							<a href="{{ url_for('incidents.photo', report_id=report.id) }}" target="_blank" rel="noopener" class="mt-1 block overflow-hidden rounded-lg border border-gray-200">
+								<img src="{{ url_for('incidents.photo', report_id=report.id) }}" alt="Foto del incidente #{{ report.id }}" loading="lazy" class="max-h-80 w-full bg-gray-100 object-contain">
+							</a>
+						{% else %}
+							<div class="mt-1 flex h-32 flex-col items-center justify-center gap-1.5 rounded-lg bg-gray-100 text-small text-black-500">
+								{{ icon('image-off', 'size-5') }}Sin foto
+							</div>
+						{% endif %}
+					</div>
+				</div>
+			</dialog>
+		{% endfor %}
+
+		<script>
+			document.querySelectorAll('[data-report-open]').forEach((button) => {
+				button.addEventListener('click', () => document.getElementById(button.dataset.reportOpen).showModal());
+			});
+			// A click on the dimmed backdrop lands on the <dialog> itself; both ends of the click must be on it.
+			document.querySelectorAll('[data-report-dialog]').forEach((dialog) => {
+				let pressedBackdrop = false;
+				dialog.addEventListener('mousedown', (event) => { pressedBackdrop = event.target === dialog; });
+				dialog.addEventListener('click', (event) => {
+					if (pressedBackdrop && event.target === dialog) dialog.close();
+				});
+			});
+		</script>
+	{% else %}
+		<div class="rounded-2xl border border-gray-200 bg-white px-6 py-14 text-center">
+			<span class="mx-auto mb-3 grid size-10 place-items-center rounded-full bg-gray-100 text-black-700">{{ icon('file-text', 'size-5') }}</span>
+			<p class="font-semibold">No tienes reportes {{ filter_names[status_filter] | lower }}.</p>
+			<p class="mt-1 text-black-700"><a href="{{ url_for('incidents.mine') }}" class="text-brand underline underline-offset-2 hover:no-underline">Ver todos mis reportes</a></p>
+		</div>
+	{% endif %}
+</div>
+{% endif %}
 {% endblock %}
