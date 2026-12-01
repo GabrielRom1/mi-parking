@@ -2,11 +2,7 @@
 	const page = document.querySelector('[data-my-reservations]');
 	if (!page) return;
 
-	const CLOSING_HOUR = 22;
-	const SLOT_MINUTES = 30;
-	const EXTEND_OPTIONS = 4;
 	const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-	const NOT_READY = 'Esta acción todavía no está disponible.';
 	const GENERIC_ERROR = 'No pudimos completar la acción. Inténtalo de nuevo.';
 
 	const pageError = page.querySelector('[data-page-error]');
@@ -22,8 +18,18 @@
 		} catch {
 			throw new Error('No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo.');
 		}
-		// The endpoint doesn't exist yet on the backend.
-		if (response.status === 404 || response.status === 405) throw new Error(NOT_READY);
+		const data = await response.json().catch(() => ({}));
+		if (!response.ok) throw new Error(data.message || GENERIC_ERROR);
+		return data;
+	}
+
+	async function getJson(url) {
+		let response;
+		try {
+			response = await fetch(url, { headers: { Accept: 'application/json' } });
+		} catch {
+			throw new Error('No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo.');
+		}
 		const data = await response.json().catch(() => ({}));
 		if (!response.ok) throw new Error(data.message || GENERIC_ERROR);
 		return data;
@@ -54,12 +60,6 @@
 
 	function spotText(info) {
 		return info.floor ? `Espacio ${info.spot} · Piso ${info.floor}` : `Espacio ${info.spot}`;
-	}
-
-	function formatTime(hours, minutes) {
-		const suffix = hours >= 12 ? 'PM' : 'AM';
-		const hour12 = hours % 12 || 12;
-		return `${hour12}:${String(minutes).padStart(2, '0')} ${suffix}`;
 	}
 
 	function open(name, info) {
@@ -117,22 +117,24 @@
 			setDetails(dialog, [['Espacio', spotText(info)], ['Comenzó', `Hoy, ${info.start}`], ['Termina', `Hoy, ${info.end}`]]);
 			setText(dialog, '[data-extend-hint]', `Si el espacio ${info.spot} está libre después de las ${info.end}, puedes extender tu reservación.`);
 
+			// The backend decides the options: free spot, closing time, extension limit.
 			const select = dialog.querySelector('[data-extend-select]');
-			const [endHours, endMinutes] = info.end_time.split(':').map(Number);
-			const options = [];
-			for (let step = 1; step <= EXTEND_OPTIONS; step += 1) {
-				const total = endHours * 60 + endMinutes + step * SLOT_MINUTES;
-				if (total > CLOSING_HOUR * 60) break;
-				const hours = Math.floor(total / 60);
-				const minutes = total % 60;
-				const option = new Option(formatTime(hours, minutes), `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`);
-				options.push(option);
-			}
-			select.replaceChildren(...options);
-			const canExtend = options.length > 0;
-			select.disabled = !canExtend;
-			dialog.querySelector('[data-extend]').disabled = !canExtend;
-			if (!canExtend) setText(dialog, '[data-extend-hint]', 'El lote cierra a esta hora, así que no se puede extender.');
+			const extendButton = dialog.querySelector('[data-extend]');
+			select.replaceChildren(new Option('Cargando…', ''));
+			select.disabled = true;
+			extendButton.disabled = true;
+			getJson(info.urls.extend).then(({ options = [] }) => {
+				if (dialog.info !== info) return; // the dialog was reopened for another reservation
+				select.replaceChildren(...options.map(({ value, label }) => new Option(label, value)));
+				const canExtend = options.length > 0;
+				select.disabled = !canExtend;
+				extendButton.disabled = !canExtend;
+				if (!canExtend) setText(dialog, '[data-extend-hint]', 'Esta reservación no se puede extender en este momento.');
+			}).catch((error) => {
+				if (dialog.info !== info) return;
+				select.replaceChildren();
+				showError(dialog, error.message);
+			});
 		},
 
 		incident(dialog, info) {
@@ -204,7 +206,7 @@
 		const dialog = dialogs.checkout;
 		submitDialog(dialog, dialog.querySelector('[data-submit]'), async () => {
 			const body = new FormData(event.target);
-			body.delete('end_time');
+			body.delete('new_end');
 			await post(dialog.info.urls.check_out, body);
 			window.location.reload();
 		});
@@ -275,6 +277,7 @@
 		const dialog = open('incident-result', info);
 		const replacement = result.replacement || null;
 		dialog.replacement = replacement;
+		dialog.decided = false;
 
 		setText(dialog, '[data-title]', result.report_id ? `Reporte #${result.report_id} enviado` : 'Reporte enviado');
 		setText(dialog, '[data-subtitle]', replacement
@@ -290,9 +293,8 @@
 		close.textContent = replacement ? close.dataset.labelReplacement : close.dataset.labelNone;
 
 		if (replacement) {
-			setText(dialog, '[data-replacement-title]', `${replacement.lot} · Espacio ${replacement.spot}`);
-			const floor = replacement.floor ? `Piso ${replacement.floor} · ` : '';
-			setText(dialog, '[data-replacement-detail]', `${floor}Ahora – ${replacement.end || info.end} (el tiempo que te queda)`);
+			setText(dialog, '[data-replacement-title]', `${replacement.lot} · Espacio ${replacement.label}`);
+			setText(dialog, '[data-replacement-detail]', `Piso ${replacement.floor} · ${replacement.time} (el tiempo que te queda)`);
 		}
 	}
 
@@ -301,10 +303,22 @@
 		const dialog = dialogs['incident-result'];
 		if (!dialog.replacement) return;
 		submitDialog(dialog, dialog.querySelector('[data-submit]'), async () => {
-			const url = dialog.replacement.accept_url;
-			if (!url) throw new Error(NOT_READY);
-			await post(url, new FormData(event.target));
+			const body = new FormData(event.target);
+			body.append('decision', 'accept');
+			await post(dialog.info.urls.replacement, body);
+			dialog.decided = true;
 			window.location.reload();
 		});
+	});
+
+	// Closing the result without accepting ("No, gracias", Esc or the backdrop) declines the offer,
+	// so it doesn't stay pending in the session.
+	dialogs['incident-result'].addEventListener('close', () => {
+		const dialog = dialogs['incident-result'];
+		if (!dialog.replacement || dialog.decided) return;
+		dialog.decided = true;
+		const body = new FormData(dialog.querySelector('[data-form]'));
+		body.append('decision', 'decline');
+		fetch(dialog.info.urls.replacement, { method: 'POST', body, keepalive: true }).catch(() => {});
 	});
 })();

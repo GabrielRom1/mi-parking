@@ -594,6 +594,9 @@
   .w-11 {
     width: calc(var(--spacing) * 11);
   }
+  .w-14 {
+    width: calc(var(--spacing) * 14);
+  }
   .w-16 {
     width: calc(var(--spacing) * 16);
   }
@@ -626,6 +629,9 @@
   }
   .w-\[400px\] {
     width: 400px;
+  }
+  .w-\[560px\] {
+    width: 560px;
   }
   .w-\[680px\] {
     width: 680px;
@@ -1112,7 +1118,7 @@
     background-color: var(--color-gray-200);
   }
   .bg-gray-200\/70 {
-    background-color: color-mix(in srgb, oklch(92.8% 0.006 264.531) 70%, transparent);
+    background-color: color-mix(in srgb, #dcdddf 70%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-gray-200) 70%, transparent);
     }
@@ -1140,6 +1146,12 @@
   }
   .bg-red-50 {
     background-color: var(--color-red-50);
+  }
+  .bg-red-50\/60 {
+    background-color: color-mix(in srgb, oklch(97.1% 0.013 17.38) 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-red-50) 60%, transparent);
+    }
   }
   .bg-red-600 {
     background-color: var(--color-red-600);
@@ -1339,6 +1351,9 @@
   .text-left {
     text-align: left;
   }
+  .text-right {
+    text-align: right;
+  }
   .font-\[\'Barlow_Semi_Condensed\'\,sans-serif\] {
     font-family: 'Barlow Semi Condensed',sans-serif;
   }
@@ -1533,6 +1548,14 @@
     --tw-tracking: 0.14em;
     letter-spacing: 0.14em;
   }
+  .tracking-wide {
+    --tw-tracking: var(--tracking-wide);
+    letter-spacing: var(--tracking-wide);
+  }
+  .tracking-wider {
+    --tw-tracking: var(--tracking-wider);
+    letter-spacing: var(--tracking-wider);
+  }
   .whitespace-nowrap {
     white-space: nowrap;
   }
@@ -1681,6 +1704,13 @@
   .shadow-sm {
     --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .ring-1 {
+    --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .ring-brand {
+    --tw-ring-color: var(--color-brand);
   }
   .filter {
     filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
@@ -2008,6 +2038,9 @@
       background-color: color-mix(in oklab, var(--color-brand) 40%, transparent);
     }
   }
+  .disabled\:opacity-50:disabled {
+    opacity: 50%;
+  }
   .has-disabled\:cursor-not-allowed:has(:disabled) {
     cursor: not-allowed;
   }
@@ -2020,11 +2053,28 @@
   .has-\[\:checked\]\:bg-brand-50:has(:is(:checked)) {
     background-color: var(--color-brand-50);
   }
+  .has-\[\:focus-visible\]\:border-brand:has(:is(:focus-visible)) {
+    border-color: var(--color-brand);
+  }
   .has-\[\>input\:checked\]\:border-brand:has( > input:checked) {
     border-color: var(--color-brand);
   }
   .has-\[\>input\:checked\]\:bg-brand-50:has( > input:checked) {
     background-color: var(--color-brand-50);
+  }
+  .aria-checked\:bg-white[aria-checked="true"] {
+    background-color: var(--color-white);
+  }
+  .aria-checked\:font-semibold[aria-checked="true"] {
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+  }
+  .aria-checked\:text-ink[aria-checked="true"] {
+    color: var(--color-ink);
+  }
+  .aria-checked\:shadow-sm[aria-checked="true"] {
+    --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
   .aria-invalid\:border-brand-700[aria-invalid="true"] {
     border-color: var(--color-brand-700);
@@ -2220,6 +2270,9 @@
     }
     .sm\:px-4 {
       padding-inline: calc(var(--spacing) * 4);
+    }
+    .sm\:px-5 {
+      padding-inline: calc(var(--spacing) * 5);
     }
     .sm\:px-6 {
       padding-inline: calc(var(--spacing) * 6);
