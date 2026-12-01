@@ -14,7 +14,7 @@ class IncidentReport(db.Model):
 	# reservation_id int NOT NULL,
 	# FOREIGN KEY (reservation_id) REFERENCES reservations(id) unique,
 	reservation_id = db.Column(db.Integer, db.ForeignKey('reservations.id'), nullable=False, unique=True)
-	reservation = db.relationship('Reservation', back_populates='incident_report', uselist=False)
+	reservation = db.relationship('Reservation', back_populates='incident_report', uselist=False, foreign_keys=[reservation_id])
 
 	# description varchar(500) NULL,
 	description = db.Column(db.String(500), nullable=True)
@@ -31,4 +31,23 @@ class IncidentReport(db.Model):
 	# admin_notes varchar(500) NULL,
 	admin_notes = db.Column(db.String(500), nullable=True)
 
+	# replacement_reservation_id int NULL,
+	# FOREIGN KEY (replacement_reservation_id) REFERENCES reservations(id),
+	replacement_reservation_id = db.Column(db.Integer, db.ForeignKey('reservations.id'), nullable=True)
+	replacement_reservation = db.relationship('Reservation', foreign_keys=[replacement_reservation_id])
+
  
+ 
+
+	@classmethod
+	def count_by_status(cls, reservation_ids):
+		"""Number of incident reports per status for the given reservations."""
+		if not reservation_ids:
+			return {}
+		rows = (
+			db.session.query(cls.status, db.func.count(cls.id))
+			.filter(cls.reservation_id.in_(reservation_ids))
+			.group_by(cls.status)
+			.all()
+		)
+		return dict(rows)

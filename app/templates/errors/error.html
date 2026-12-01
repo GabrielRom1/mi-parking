@@ -1,0 +1,16 @@
+{# 403 and 404 pages. `layout` is the logged-in user's usual layout (with their navbar), or the guest one. #}
+{% extends layout %}
+{% from 'include/message_card.html' import message_card %}
+
+{% block title %}{{ title }} - MiParking{% endblock %}
+
+{% block content %}
+	{{ message_card(
+		'lock' if code == 403 else 'search',
+		'Error ' ~ code,
+		title,
+		text,
+		back_url,
+		'Volver al inicio',
+	) }}
+{% endblock %}

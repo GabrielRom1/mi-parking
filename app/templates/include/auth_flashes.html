@@ -1,0 +1,7 @@
+{# Flash messages inside the login and register cards ("Inicia sesión para continuar.",
+	"¡Cuenta creada exitosamente!"), instead of a strip above the page. #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+	{% for category, message in messages %}
+		<p role="status" class="{{ flash_margin | default('mb-5') }} rounded-[10px] border px-4 py-3 text-[0.95rem] font-semibold {{ 'border-green-700/30 bg-green-50 text-green-800' if category == 'success' else 'border-[#e5e5e5] bg-[#f4f4f5] text-ink' }}">{{ message }}</p>
+	{% endfor %}
+{% endwith %}
