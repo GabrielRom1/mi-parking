@@ -1,5 +1,5 @@
 
-from flask import Blueprint, flash, redirect, render_template, session, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from app.database import db
 from app import bcrypt
@@ -7,13 +7,29 @@ from app.forms.login_form import LoginForm
 from app.forms.register_form import RegisterForm
 from app.models import Role, User
 from app.decorators import role_required
+from app.navigation import home_url, landing_url, safe_next
 from app.view_as import start_viewing_as_user
 
 auth_bp = Blueprint('auth_bp', __name__)
 
 
+def _home_url_for(user):
+    if user.role is not None and user.role.name == "admin":
+        return url_for("lots.index")
+    return url_for('reservations.index')
+
+
+def _signed_in_user():
+    user_id = session.get('user_id')
+    return User.get_user_by_id(user_id) if user_id is not None else None
+
+
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
+    user = _signed_in_user()
+    if user is not None:
+        return redirect(_home_url_for(user))
+
     form = LoginForm()
     credentials_error = False
 
@@ -29,11 +45,9 @@ def login():
             session.clear()
             session.permanent = True
             session['user_id'] = user.id
-            if user.role is not None and user.role.name == "admin":
-                return redirect(url_for("lots.index"))
-            else:
-                # aqui tenemos que poner la página de inicio para los users
-                return redirect(url_for('public.hello_world'))
+            # Back to the page they were trying to open, or to their home:
+            # lot management for admins, Reservar for everyone else.
+            return redirect(safe_next(user, request.args.get('next')) or home_url(user))
     return render_template(
         'login.html',
         form=form,
@@ -43,6 +57,10 @@ def login():
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
 def register():
+    user = _signed_in_user()
+    if user is not None:
+        return redirect(_home_url_for(user))
+
     form = RegisterForm()
 
     if form.validate_on_submit():
@@ -64,7 +82,7 @@ def register():
         db.session.add(user)
         db.session.commit()
 
-        flash('¡Cuenta creado exitosamente!', 'success')
+        flash('¡Cuenta creada exitosamente!', 'success')
         return redirect(url_for('auth_bp.login'))
 
     return render_template('register.html', form=form)
@@ -72,7 +90,7 @@ def register():
 @auth_bp.route('/logout')
 def logout():
     session.clear()
-    return redirect(url_for('auth_bp.login'))
+    return redirect(landing_url())
 
 
 @auth_bp.route('/view-as/user')

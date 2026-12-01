@@ -27,6 +27,19 @@
 		('reserve', 'Reservar', url_for('reservations.index'), 'car'),
 		('my-reservations', 'Mis reservaciones', '#', 'calendar'),
 		('my-reports', 'Mis reportes', '#', 'file-text'),
+{# Same home as after logging in: lot management for admins, Reservar for everyone else (app/navigation.py). #}
+{% set home_url = home_url_for(user) %}
+{% if admin_mode %}
+	{% set nav_items = [
+		('lots', 'Gestión', url_for('lots.index'), 'layers'),
+		('reports', 'Reportes', url_for('reports.index'), 'chart-column'),
+		('incidents', 'Incidentes', url_for('incidents.admin_index'), 'alert-circle'),
+	] %}
+{% else %}
+	{% set nav_items = [
+		('reserve', 'Reservar', url_for('reservations.index'), 'car'),
+		('my-reservations', 'Mis reservaciones', url_for('reservations.mine'), 'calendar'),
+		('my-reports', 'Mis reportes', url_for('incidents.mine'), 'file-text'),
 	] %}
 {% endif %}
 

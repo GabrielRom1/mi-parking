@@ -7,10 +7,13 @@ from app.database import db, init_db
 # from app.extensions import bcrypt
 
 from flask_bcrypt import Bcrypt
+
+from flask_apscheduler import APScheduler
 from flask_mailman import Mail
 
 bcrypt = Bcrypt()
 mail = Mail()
+scheduler = APScheduler()
 
 
 
@@ -23,9 +26,6 @@ def create_app(config_class=Config):
     mail.init_app(app)
     init_db(app, bcrypt)
 
-    from app import view_as
-    view_as.init_app(app)
-
     from app.routes.auth import auth_bp
     from app.routes.public import public_bp
     from app.routes.lots import lots_bp
@@ -33,6 +33,9 @@ def create_app(config_class=Config):
     from app.routes.reports import reports_bp
     from app.routes.profile import profile_bp
     from app.routes.users import users_bp
+    from app.routes.incidents import incidents_bp
+    from app import view_as
+    view_as.init_app(app)
 
     app.register_blueprint(auth_bp, url_prefix="/")
     app.register_blueprint(public_bp, url_prefix="/")
@@ -41,6 +44,7 @@ def create_app(config_class=Config):
     app.register_blueprint(reports_bp, url_prefix="/admin/reports")
     app.register_blueprint(profile_bp, url_prefix="/profile")
     app.register_blueprint(users_bp, url_prefix="/admin/users")
+    app.register_blueprint(incidents_bp, url_prefix="/")
 
     return app
 
