@@ -536,7 +536,7 @@ def check_out_reservation(reservation):
     reservation.check_out_time = current
     reservation.status = 'Completed'
     if current < reservation.end_time:
-        reservation.end_time = current
+        reservation.end_time = max(current, reservation.start_time)
     db.session.commit()
     return reservation
 
