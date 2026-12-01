@@ -58,8 +58,9 @@ CREATE TABLE incident_reports (
 	description varchar(500) NULL,
 	photo_path varchar(255) NULL,
 	incident_type ENUM('Spot Occupied by Unauthorized Vehicle', 'Spot Blocked/Inaccessible', 'Other') NOT NULL,
-	status ENUM('Open', 'In Progress', 'Resolved') NOT NULL,
+	status ENUM('Open', 'In Progress', 'Resolved') NOT NULL DEFAULT 'Open',
 	admin_notes varchar(500) NULL,
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	FOREIGN KEY (user_id) REFERENCES users(id),
 	FOREIGN KEY (reservation_id) REFERENCES reservations(id)
 );
