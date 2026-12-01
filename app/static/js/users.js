@@ -11,7 +11,8 @@
 	const rows = $$('[data-user-row]', page);
 	const empty = $('[data-users-empty]', page);
 	const count = $('[data-users-count]', page);
-	const status = $('[data-users-status]', page);
+	const toastLayer = $('[data-toasts]');
+	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 	// Lowercase without accents.
 	const normalize = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -36,10 +37,32 @@
 		history.replaceState(null, '', query ? `?${query}` : location.pathname);
 	}
 
-	function showStatus(message, isError) {
-		status.textContent = message;
-		status.toggleAttribute('data-error', isError);
-		status.hidden = false;
+	// Same toast as Lot Management (include/toasts.html).
+	function dismissToast(toast) {
+		if (!toast.isConnected || toast.dataset.closing !== undefined) return;
+		const remove = () => {
+			toast.remove();
+			if (!toastLayer.childElementCount && toastLayer.hidePopover) toastLayer.hidePopover();
+		};
+		if (reduceMotion.matches) {
+			remove();
+			return;
+		}
+		toast.dataset.closing = '';
+		toast.addEventListener('animationend', remove, { once: true });
+		setTimeout(remove, 400);
+	}
+
+	function showToast({ tone = 'success', title, message }) {
+		const toast = $('#toast-template').content.firstElementChild.cloneNode(true);
+		toast.dataset.tone = tone;
+		toast.setAttribute('role', tone === 'error' ? 'alert' : 'status');
+		$('[data-toast-title]', toast).textContent = title;
+		$('[data-toast-message]', toast).textContent = message;
+		$('[data-toast-close]', toast).addEventListener('click', () => dismissToast(toast));
+		toastLayer.replaceChildren(toast);
+		if (toastLayer.showPopover && !toastLayer.matches(':popover-open')) toastLayer.showPopover();
+		setTimeout(() => dismissToast(toast), tone === 'error' ? 8000 : 5000);
 	}
 
 	const form = $('[data-roles-form]', page);
@@ -81,18 +104,16 @@
 			const data = await response.json().catch(() => ({}));
 			if (!response.ok) {
 				// Nothing was saved; the changes stay pending so the admin can fix them.
-				showStatus(data.message || 'No pudimos guardar los cambios. Inténtalo de nuevo.', true);
+				showToast({ tone: 'error', title: 'No se guardaron los cambios', message: data.message || 'Inténtalo de nuevo.' });
 				return;
 			}
 			for (const select of changed) {
 				select.dataset.saved = select.value;
-				select.closest('[data-user-row]').dataset.role = select.value;
-				// A user without a role had a "Sin rol" placeholder; it can't be picked again.
-				$('option[value=""]', select)?.remove();
+				select.closest('[data-user-row]').dataset.role = select.value || 'none';
 			}
-			showStatus(data.message, false);
+			showToast({ title: 'Cambios guardados', message: data.message });
 		} catch (error) {
-			showStatus('No se pudo conectar con el servidor. Inténtalo de nuevo.', true);
+			showToast({ tone: 'error', title: 'Sin conexión', message: 'No se pudo conectar con el servidor. Inténtalo de nuevo.' });
 		} finally {
 			for (const select of selects) select.disabled = false;
 			updatePending();

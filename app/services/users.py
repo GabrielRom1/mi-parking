@@ -8,7 +8,7 @@ class UserError(Exception):
 def change_roles(admin, requested):
     """Save {user_id: role_name} all together, or nothing if any change is invalid.
 
-    An admin can't change their own role, and at least one admin has to remain.
+    An empty role name removes the role. An admin can't change their own role, and at least one admin has to remain.
     Returns the users whose role changed.
     """
     if not requested:
@@ -19,8 +19,8 @@ def change_roles(admin, requested):
         user = User.get_user_by_id(user_id)
         if user is None:
             raise UserError('No encontramos uno de los usuarios. Recarga la página.')
-        role = Role.get_by_name(role_name)
-        if role is None:
+        role = Role.get_by_name(role_name) if role_name else None
+        if role_name and role is None:
             raise UserError(f'Escoge un rol válido para {user.first_name} {user.last_name}.')
         if user.id == admin.id:
             raise UserError('No puedes cambiar tu propio rol.')
@@ -28,7 +28,7 @@ def change_roles(admin, requested):
             changes.append((user, role))
 
     admins_after = User.count_admins() + sum(
-        (role.name == 'admin') - user.is_admin for user, role in changes
+        (role is not None and role.name == 'admin') - user.is_admin for user, role in changes
     )
     if admins_after < 1:
         raise UserError('Tiene que quedar al menos un administrador.')

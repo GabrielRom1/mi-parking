@@ -220,11 +220,11 @@ def create():
     ), 201
 
 
-@reservations_bp.route('/mine', methods=['GET'])
-@role_required()
-def mine():
-    """Mis reservaciones (SRS REQ.3.2). A placeholder page until the real one replaces its template."""
-    return render_template('reservations/mine.html', user=_current_user())
+# @reservations_bp.route('/mine', methods=['GET'])
+# @role_required()
+# def mine():
+#     """Mis reservaciones (SRS REQ.3.2). A placeholder page until the real one replaces its template."""
+#     return render_template('reservations/mine.html', user=_current_user())
 
 
 @reservations_bp.route('/<int:reservation_id>/calendar.ics', methods=['GET'])

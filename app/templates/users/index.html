@@ -38,8 +38,6 @@
 		</form>
 	</div>
 
-	<p data-users-status role="status" hidden class="rounded-xl border border-gray-200 bg-white px-4 py-3 font-semibold data-[error]:border-brand-200 data-[error]:text-brand-700"></p>
-
 	<p id="users-count" data-users-count class="text-small text-black-500">{{ users | length }} {{ 'usuario' if users | length == 1 else 'usuarios' }}</p>
 
 	<div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
@@ -66,9 +64,7 @@
 								<label>
 									<span class="sr-only">Rol de {{ person.first_name }} {{ person.last_name }}</span>
 									<select data-role-select data-user-id="{{ person.id }}" class="{{ field_class }}">
-										{% if person.role is none %}
-											<option value="" selected disabled>Sin rol</option>
-										{% endif %}
+										<option value="" {{ 'selected' if person.role is none }}>Sin rol</option>
 										{% for role in roles %}
 											<option value="{{ role.name }}" {{ 'selected' if person.role and person.role.name == role.name }}>{{ role_labels.get(role.name, role.name) }}</option>
 										{% endfor %}
@@ -94,6 +90,8 @@
 		</table>
 	</div>
 </div>
+
+{% include 'include/toasts.html' %}
 
 <script src="{{ url_for('static', filename='js/users.js') }}" defer></script>
 {% endblock %}

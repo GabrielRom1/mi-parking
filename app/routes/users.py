@@ -54,5 +54,5 @@ def update_roles():
     count = len(requested)
     return jsonify(
         message='Se guardó 1 cambio.' if count == 1 else f'Se guardaron {count} cambios.',
-        roles={str(person.id): person.role.name for person in changed},
+        roles={str(person.id): person.role.name if person.role else None for person in changed},
     ), 200

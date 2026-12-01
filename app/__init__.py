@@ -34,7 +34,8 @@ def create_app(config_class=Config):
     from app.routes.profile import profile_bp
     from app.routes.users import users_bp
     from app.routes.incidents import incidents_bp
-    from app import view_as
+    from app import navigation, view_as
+    navigation.init_app(app)
     view_as.init_app(app)
 
     app.register_blueprint(auth_bp, url_prefix="/")
