@@ -61,8 +61,11 @@ class User(db.Model):
 	def count_admins(cls):
 		return cls.query.filter(cls.role.has(name='admin')).count()
 
-	def change_role(self, role):
-		self.role = role
+	@classmethod
+	def change_roles(cls, changes):
+		"""Save every (user, role) pair together, in one commit."""
+		for user, role in changes:
+			user.role = role
 		db.session.commit()
 
 	@property

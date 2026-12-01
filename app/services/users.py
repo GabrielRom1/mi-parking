@@ -5,18 +5,33 @@ class UserError(Exception):
     """A change to a user was rejected. The message is shown to the admin."""
 
 
-def change_role(admin, user_id, role_name):
-    """Give the user another role. An admin can't change their own role, so there's always one left."""
-    user = User.get_user_by_id(user_id)
-    if user is None:
-        raise UserError('No encontramos ese usuario.')
-    role = Role.get_by_name(role_name)
-    if role is None:
-        raise UserError('Escoge un rol válido.')
-    if user.id == admin.id:
-        raise UserError('No puedes cambiar tu propio rol.')
-    if user.is_admin and role.name != 'admin' and User.count_admins() <= 1:
+def change_roles(admin, requested):
+    """Save {user_id: role_name} all together, or nothing if any change is invalid.
+
+    An admin can't change their own role, and at least one admin has to remain.
+    Returns the users whose role changed.
+    """
+    if not requested:
+        raise UserError('No hay cambios para guardar.')
+
+    changes = []
+    for user_id, role_name in requested.items():
+        user = User.get_user_by_id(user_id)
+        if user is None:
+            raise UserError('No encontramos uno de los usuarios. Recarga la página.')
+        role = Role.get_by_name(role_name)
+        if role is None:
+            raise UserError(f'Escoge un rol válido para {user.first_name} {user.last_name}.')
+        if user.id == admin.id:
+            raise UserError('No puedes cambiar tu propio rol.')
+        if user.role is not role:
+            changes.append((user, role))
+
+    admins_after = User.count_admins() + sum(
+        (role.name == 'admin') - user.is_admin for user, role in changes
+    )
+    if admins_after < 1:
         raise UserError('Tiene que quedar al menos un administrador.')
 
-    user.change_role(role)
-    return user
+    User.change_roles(changes)
+    return [user for user, _ in changes]
