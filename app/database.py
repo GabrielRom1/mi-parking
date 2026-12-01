@@ -1,3 +1,5 @@
+import unicodedata
+
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
@@ -17,6 +19,38 @@ DEMO_USERS = (
     ),
     ("sin.rol.demo@example.demo", "Persona", "Sin rol", None, False),
 )
+
+# More students and staff, so the demo reservations (app/demo_data.py) can fill
+# lots at the same time: each user can only hold one reservation at a time.
+# (name, role_name, needs_accessible_spot)
+DEMO_CROWD = (
+    ("Ana Rivera", "estudiante", False), ("Luis Ortiz", "estudiante", False),
+    ("Camila Torres", "estudiante", False), ("Diego Santiago", "estudiante", False),
+    ("Sofía Morales", "estudiante", False), ("Javier Cruz", "estudiante", False),
+    ("Valeria Reyes", "estudiante", False), ("Gabriel Díaz", "estudiante", False),
+    ("Andrea Pagán", "estudiante", False), ("Manuel Ocasio", "estudiante", False),
+    ("Natalia Rosario", "estudiante", False), ("Kevin Meléndez", "estudiante", False),
+    ("Paola Burgos", "estudiante", False), ("Ricardo Nieves", "estudiante", False),
+    ("Gabriela Acevedo", "estudiante", False), ("Fernando Quiñones", "estudiante", False),
+    ("Daniela Serrano", "estudiante", False), ("Alejandro Vega", "estudiante", False),
+    ("Mariana Soto", "estudiante", False), ("Cristian Maldonado", "estudiante", False),
+    ("Isabel Colón", "estudiante", True), ("Tomás Arroyo", "estudiante", True),
+    ("María Figueroa", "empleado", False), ("José Vázquez", "empleado", False),
+    ("Carmen López", "empleado", False), ("Roberto Medina", "empleado", False),
+    ("Lourdes Cintrón", "empleado", False), ("Héctor Rodríguez", "empleado", False),
+    ("Wanda Feliciano", "empleado", False), ("Edwin Matos", "empleado", False),
+    ("Elena Ramos", "empleado", True),
+)
+
+
+def _crowd_user(name, role_name, needs_accessible_spot):
+    first_name, last_name = name.split(" ", 1)
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    email = ascii_name.lower().replace(" ", ".") + "@example.demo"
+    return (email, first_name, last_name, role_name, needs_accessible_spot)
+
+
+DEMO_USERS += tuple(_crowd_user(*person) for person in DEMO_CROWD)
 
 # (name, location, is_paid, is_active, floors). Each floor is
 # (role_name, capacity, accessible_capacity) and becomes a child lot named
@@ -108,3 +142,8 @@ def init_db(app, password_hasher):
 
         if models.Lots.query.first() is None:
             _create_demo_lots(models, roles)
+
+        if app.config.get("SEED_DEMO_DATA", True):
+            from app.demo_data import seed_demo_activity
+
+            seed_demo_activity()

@@ -34,5 +34,9 @@ class Config:
     RESERVATION_CLOSING_HOUR = 22
     RESERVATION_WINDOW_HOURS = 48
 
+    # Demo reservations and incident reports (app/demo_data.py), added once while there are
+    # no reservations. Set SEED_DEMO_DATA=false to start with an empty database.
+    SEED_DEMO_DATA = os.environ.get('SEED_DEMO_DATA', 'true').lower() == 'true'
+
     # Incident report photos (REQ.4.1). IncidentReport.photo_path is relative to this folder.
     INCIDENT_PHOTO_FOLDER = os.path.join(basedir, 'instance', 'uploads', 'incidents')
