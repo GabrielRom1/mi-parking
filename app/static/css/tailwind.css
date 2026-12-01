@@ -3,10 +3,11 @@
 @layer theme, base, components, utilities;
 @layer theme {
   :root, :host {
-    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial,
-    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
-    monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+      "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+      "Segoe UI Symbol", "Noto Color Emoji";
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+      "Courier New", monospace;
     --color-red-50: oklch(97.1% 0.013 17.38);
     --color-red-600: oklch(57.7% 0.245 27.325);
     --color-red-700: oklch(50.5% 0.213 27.518);
@@ -85,7 +86,7 @@
     line-height: 1.5;
     -webkit-text-size-adjust: 100%;
     tab-size: 4;
-    font-family: var(--default-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji');
+    font-family: var(--default-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
     font-feature-settings: var(--default-font-feature-settings, normal);
     font-variation-settings: var(--default-font-variation-settings, normal);
     -webkit-tap-highlight-color: transparent;
@@ -112,7 +113,7 @@
     font-weight: bolder;
   }
   code, kbd, samp, pre {
-    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace);
+    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
     font-feature-settings: var(--default-mono-font-feature-settings, normal);
     font-variation-settings: var(--default-mono-font-variation-settings, normal);
     font-size: 1em;
@@ -212,13 +213,13 @@
   :-moz-ui-invalid {
     box-shadow: none;
   }
-  button, input:where([type='button'], [type='reset'], [type='submit']), ::file-selector-button {
+  button, input:where([type="button"], [type="reset"], [type="submit"]), ::file-selector-button {
     appearance: button;
   }
   ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
     height: auto;
   }
-  [hidden]:where(:not([hidden='until-found'])) {
+  [hidden]:where(:not([hidden="until-found"])) {
     display: none !important;
   }
 }
@@ -944,6 +945,10 @@
   .border-t {
     border-top-style: var(--tw-border-style);
     border-top-width: 1px;
+  }
+  .border-t-4 {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 4px;
   }
   .border-t-\[3px\] {
     border-top-style: var(--tw-border-style);
@@ -2033,8 +2038,9 @@
       background-color: color-mix(in oklab, var(--color-brand) 40%, transparent);
     }
   }
-<<<<<<<<< Temporary merge branch 1
-=========
+  .disabled\:opacity-50:disabled {
+    opacity: 50%;
+  }
   .has-disabled\:cursor-not-allowed:has(:disabled) {
     cursor: not-allowed;
   }
@@ -2054,7 +2060,6 @@
     border-color: var(--color-brand);
   }
   .has-\[\>input\:checked\]\:bg-brand-50:has( > input:checked) {
->>>>>>>>> Temporary merge branch 2
     background-color: var(--color-brand-50);
   }
   .aria-checked\:bg-white[aria-checked="true"] {
@@ -2347,54 +2352,6 @@
     }
     .lg\:text-\[80px\] {
       font-size: 80px;
-    }
-  }
-  @media (width >= 80rem) {
-    .xl\:px-0 {
-      padding-inline: 0px;
-    }
-  }
-  .\[\&_\.axis\]\:fill-ink\/55 .axis {
-    fill: color-mix(in srgb, #261c02 55%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      fill: color-mix(in oklab, var(--color-ink) 55%, transparent);
-    }
-  }
-  .\[\&_\.axis\]\:text-\[12px\] .axis {
-    font-size: 12px;
-  }
-  .\[\&_\.bar\]\:fill-brand .bar {
-    fill: var(--color-brand);
-  }
-  .\[\&_\.bar\.active\]\:fill-\[\#a8001f\] .bar.active {
-    fill: #a8001f;
-  }
-  .\[\&_\.grid\]\:stroke-gray-200 .grid {
-    stroke: var(--color-gray-200);
-  }
-  .\[\&_\.hit\]\:cursor-pointer .hit {
-    cursor: pointer;
-  }
-  .\[\&_\.hit\]\:fill-transparent .hit {
-    fill: transparent;
-  }
-  .\[\&_\.now-label\]\:fill-ink\/70 .now-label {
-    fill: color-mix(in srgb, #261c02 70%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      fill: color-mix(in oklab, var(--color-ink) 70%, transparent);
-    }
-  }
-  .\[\&_\.now-label\]\:text-\[12px\] .now-label {
-    font-size: 12px;
-  }
-  .\[\&_\.now-label\]\:font-semibold .now-label {
-    --tw-font-weight: var(--font-weight-semibold);
-    font-weight: var(--font-weight-semibold);
-  }
-  .\[\&_\.now-line\]\:stroke-ink\/45 .now-line {
-    stroke: color-mix(in srgb, #261c02 45%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      stroke: color-mix(in oklab, var(--color-ink) 45%, transparent);
     }
   }
   @media (width >= 80rem) {
