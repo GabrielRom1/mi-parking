@@ -13,19 +13,6 @@
 {% set gutter = header_gutter | default('px-4 sm:px-6 xl:px-0') %}
 {% set initials = (user.first_name[:1] ~ user.last_name[:1]) | upper %}
 
-{% if admin_mode %}
-	{% set home_url = url_for('lots.index') %}
-	{% set nav_items = [
-		('lots', 'Gestión', url_for('lots.index'), 'layers'),
-		('reports', 'Reportes', url_for('reports.index'), 'chart-column'),
-	] %}
-{% else %}
-	{% set home_url = url_for('reservations.index') %}
-	{# My Reservations (REQ.3.2) and My Reports (REQ.4.1) don't exist yet, so those links are placeholders. #}
-	{% set nav_items = [
-		('reserve', 'Reservar', url_for('reservations.index'), 'car'),
-		('my-reservations', 'Mis reservaciones', '#', 'calendar'),
-		('my-reports', 'Mis reportes', '#', 'file-text'),
 {# Same home as after logging in: lot management for admins, Reservar for everyone else (app/navigation.py). #}
 {% set home_url = home_url_for(user) %}
 {% if admin_mode %}
