@@ -21,7 +21,7 @@ from app.forms.reservation_form import CheckoutActionForm, ReservationForm
 from app.models import Lots, Reservation, Spots, User
 from app.services import incidents, my_reservations
 from app.services.calendar import build_ics, ics_filename
-from app.services.notifications import checkout_action_url, send_cancellation_email, send_email
+from app.services.notifications import checkout_action_url, send_email, send_cancellation_email
 from app.view_as import enter_user_view_for_admins
 
 from app.services.reservations import (
@@ -404,16 +404,25 @@ def checkout_action(token):
         checked_out=reservation.check_out_time is not None,
     )
 
-
 @reservations_bp.route('/mine', methods=['GET'])
 @role_required()
 def mine():
-    """The user's active reservations: 'current' have started, 'upcoming' haven't."""
-    groups = my_reservations.my_reservations(_current_user())
-    return jsonify(
-        current=[_reservation_json(r) for r in groups['current']],
-        upcoming=[_reservation_json(r) for r in groups['upcoming']],
-    ), 200
+    user = _current_user()
+    my_reservations.cancel_no_shows(user)
+    active = my_reservations.my_reservations(user)
+    return render_template(
+        'reservations/mine.html',
+        user=user,
+        today=active['current'],
+        upcoming=active['upcoming'],
+        past=my_reservations.past_reservations(user),
+        current=now(),
+        spot_label=spot_label,
+        form=CancelReservationForm(),
+        incident_types=incidents.INCIDENT_TYPES,
+        check_in_opens=my_reservations.check_in_opens,
+        check_in_closes=my_reservations.check_in_closes,
+    )
 
 
 @reservations_bp.route('/<int:reservation_id>/cancel', methods=['POST'])

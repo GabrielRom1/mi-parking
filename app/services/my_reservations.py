@@ -4,6 +4,7 @@ from flask import current_app
 
 from app.database import db
 from app.models import Lots, Reservation, Spots
+from app.services.notifications import send_cancellation_email
 from app.services.reservations import (
     ReservationError,
     _closing,
@@ -13,8 +14,31 @@ from app.services.reservations import (
     now,
 )
 
-# How early before the start time a user can check in.
-CHECK_IN_EARLY = timedelta(minutes=10)
+NO_SHOW_REASON = 'Sin check-in dentro del periodo de gracia'
+
+
+def cancel_no_shows(user=None):
+    """Cancel the active reservations whose check-in closed without one (check_in_closes()).
+
+    The scheduler runs this every minute for everyone (app/jobs.py). The pages run it for
+    the current user too, so a reservation is never shown active after its check-in closed.
+    Returns the cancelled reservations.
+    """
+    deadline = now() - timedelta(minutes=current_app.config['RESERVATION_CHECK_IN_GRACE_MINUTES'])
+    query = Reservation.active_without_check_in_before(deadline)
+    if user is not None:
+        query = query.filter(Reservation.user_id == user.id)
+    reservations = query.all()
+    if not reservations:
+        return []
+    for reservation in reservations:
+        reservation.status = 'Cancelled'
+        reservation.cancelation_reason = NO_SHOW_REASON
+    db.session.commit()
+    for reservation in reservations:
+        send_cancellation_email(reservation.user, reservation)
+    return reservations
+
 
 MAX_REASON_LENGTH = 500
 
@@ -32,7 +56,8 @@ def my_reservations(user, current=None):
     current = current or now()
     active = (
         Reservation.query
-        .filter(Reservation.user_id == user.id, Reservation.status == 'Active')
+        .filter(Reservation.user_id == user.id, Reservation.status == 'Active',
+                Reservation.spot_id.isnot(None))
         .order_by(Reservation.start_time)
         .all()
     )
@@ -42,15 +67,25 @@ def my_reservations(user, current=None):
     }
 
 
-# Cancel
+def past_reservations(user):
+    """user's completed and cancelled reservations"""
+    return (
+        Reservation.query
+        .filter(Reservation.user_id == user.id, Reservation.status != 'Active',
+                Reservation.spot_id.isnot(None))
+        .order_by(Reservation.start_time.desc())
+        .all()
+    )
+
+# REQ.3.2 Cancel
 
 def cancel(user, reservation_id, reason=None):
-    """Steps 1 and 3: cancel an upcoming reservation and save the optional reason."""
+    """Steps 1 and 3: cancel a reservation the user hasn't checked in to, and save the optional reason."""
     reservation = get_own_reservation(user, reservation_id)
     if reservation.status != 'Active':
         raise ReservationError('Esta reservación ya no está activa.')
-    if reservation.start_time <= now():
-        raise ReservationError('Esta reservación ya comenzó. Usa “Check out”.')
+    if reservation.check_in_time is not None:
+        raise ReservationError('Ya registraste tu llegada. Usa “Check out”.')
 
     reason = (reason or '').strip() or None
     if reason is not None and len(reason) > MAX_REASON_LENGTH:
@@ -65,26 +100,42 @@ def cancel(user, reservation_id, reason=None):
 # Check in
 
 def is_in_progress(reservation, current=None):
-    """Active, and between CHECK_IN_EARLY before the start and the end."""
+    """Active, and between check_in_opens() and the end."""
     current = current or now()
     return (
         reservation.status == 'Active'
-        and reservation.start_time - CHECK_IN_EARLY <= current < reservation.end_time
+        and check_in_opens(reservation) <= current < reservation.end_time
+    )
+
+def check_in_closes(reservation):
+    """When check-in stops being possible: RESERVATION_CHECK_IN_GRACE_MINUTES after the start."""
+    return reservation.start_time + timedelta(
+        minutes=current_app.config['RESERVATION_CHECK_IN_GRACE_MINUTES']
+    )
+
+
+def check_in_opens(reservation):
+    """The earliest time the user can check in: RESERVATION_CHECK_IN_EARLY_MINUTES before the start."""
+    return reservation.start_time - timedelta(
+        minutes=current_app.config['RESERVATION_CHECK_IN_EARLY_MINUTES']
     )
 
 
 def check_in(user, reservation_id):
     """Record that the user arrived."""
+    cancel_no_shows(user)
     reservation = get_own_reservation(user, reservation_id)
+    if reservation.status == 'Cancelled' and reservation.cancelation_reason == NO_SHOW_REASON:
+        raise ReservationError(
+            'Pasó el tiempo para registrar tu llegada y la reservación se canceló automáticamente.'
+        )
     if reservation.status != 'Active':
         raise ReservationError('Esta reservación ya no está activa.')
     if reservation.check_in_time is not None:
         raise ReservationError('Ya registraste tu llegada.')
     current = now()
-    opens = reservation.start_time - CHECK_IN_EARLY
-    closes = reservation.start_time + timedelta(
-        minutes=current_app.config['RESERVATION_CHECK_IN_GRACE_MINUTES']
-    )
+    opens = check_in_opens(reservation)
+    closes = check_in_closes(reservation)
     if current < opens:
         raise ReservationError(
             f"Todavía es temprano. Puedes registrar tu llegada desde las {opens.strftime('%I:%M %p').lstrip('0')}."
@@ -104,8 +155,6 @@ def check_out(user, reservation_id):
     reservation = get_own_reservation(user, reservation_id)
     if reservation.status != 'Active':
         raise ReservationError('Esta reservación ya no está activa.')
-    if reservation.start_time > now():
-        raise ReservationError('Esta reservación aún no comienza. Puedes cancelarla.')
     if reservation.check_in_time is None:
         raise ReservationError('Primero tienes que registrar tu llegada.')
     return check_out_reservation(reservation)
