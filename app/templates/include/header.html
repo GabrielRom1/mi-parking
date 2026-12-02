@@ -20,6 +20,7 @@
 		('lots', 'Gestión', url_for('lots.index'), 'layers'),
 		('reports', 'Reportes', url_for('reports.index'), 'chart-column'),
 		('incidents', 'Incidentes', url_for('incidents.admin_index'), 'alert-circle'),
+		('users', 'Usuarios', url_for('users.index'), 'users'),
 	] %}
 {% else %}
 	{% set nav_items = [

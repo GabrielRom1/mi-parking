@@ -283,6 +283,9 @@
   .right-3 {
     right: calc(var(--spacing) * 3);
   }
+  .right-3\.5 {
+    right: calc(var(--spacing) * 3.5);
+  }
   .right-\[max\(16px\,calc\(\(100vw-1200px\)\/2\)\)\] {
     right: max(16px, calc((100vw - 1200px) / 2));
   }
@@ -297,6 +300,9 @@
   }
   .left-3 {
     left: calc(var(--spacing) * 3);
+  }
+  .left-3\.5 {
+    left: calc(var(--spacing) * 3.5);
   }
   .z-20 {
     z-index: 20;
@@ -387,6 +393,9 @@
   }
   .mb-auto {
     margin-bottom: auto;
+  }
+  .ml-1 {
+    margin-left: var(--spacing);
   }
   .ml-auto {
     margin-left: auto;
@@ -693,6 +702,9 @@
   .min-w-\[240px\] {
     min-width: 240px;
   }
+  .min-w-\[640px\] {
+    min-width: 640px;
+  }
   .flex-1 {
     flex: 1;
   }
@@ -766,6 +778,9 @@
   }
   .grid-cols-\[96px_1fr\] {
     grid-template-columns: 96px 1fr;
+  }
+  .grid-cols-\[auto_auto\] {
+    grid-template-columns: auto auto;
   }
   .flex-col {
     flex-direction: column;
@@ -889,6 +904,9 @@
   }
   .overflow-visible {
     overflow: visible;
+  }
+  .overflow-x-auto {
+    overflow-x: auto;
   }
   .overflow-y-auto {
     overflow-y: auto;
@@ -2038,9 +2056,27 @@
       background-color: color-mix(in oklab, var(--color-brand) 40%, transparent);
     }
   }
+<<<<<<< HEAD
   .disabled\:opacity-50:disabled {
     opacity: 50%;
   }
+=======
+<<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 704738d3a1f3edbc192118ec1ed2a5a660d7c704
+  .disabled\:opacity-50:disabled {
+    opacity: 50%;
+  }
+  .disabled\:opacity-60:disabled {
+    opacity: 60%;
+  }
+<<<<<<< HEAD
+=======
+>>>>>>> develop
+=======
+>>>>>>> 704738d3a1f3edbc192118ec1ed2a5a660d7c704
+>>>>>>> develop
   .has-disabled\:cursor-not-allowed:has(:disabled) {
     cursor: not-allowed;
   }
@@ -2137,6 +2173,15 @@
   }
   .data-\[active\=false\]\:bg-gray-50[data-active="false"] {
     background-color: var(--color-gray-50);
+  }
+  .data-\[changed\]\:bg-brand-50[data-changed] {
+    background-color: var(--color-brand-50);
+  }
+  .data-\[error\]\:border-brand-200[data-error] {
+    border-color: var(--color-brand-200);
+  }
+  .data-\[error\]\:text-brand-700[data-error] {
+    color: var(--color-brand-700);
   }
   .data-\[invalid\]\:border-brand-700[data-invalid] {
     border-color: var(--color-brand-700);

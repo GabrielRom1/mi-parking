@@ -49,3 +49,6 @@ class Config:
         os.environ.get('RESERVATION_CHECKOUT_GRACE_MINUTES') or 15
     )
     RESERVATION_MAX_EXTENSION_SLOTS = 1
+
+    # Spot search (Feature 5). A Quick Find suggestion is held for this long.
+    QUICK_FIND_HOLD_MINUTES = 5

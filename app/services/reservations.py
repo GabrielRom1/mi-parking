@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from flask import current_app
 
 from app.database import db
-from app.models import Lots, Reservation, Spots
+from app.models import Lots, Reservation, SpotHold, Spots
 
 
 # Reservation times are saved without a time zone and always mean Puerto Rico time.
@@ -251,11 +251,12 @@ def _open_spots(areas, day):
     ]
 
 
-def chart_columns(user, lot=None, current=None):
+def chart_columns(user, lot=None, current=None, accessible_only=False):
     """One column per day for the availability chart, with how many spots are free in each slot.
 
-    Counts the spots of `lot`, or of every lot the user can use. A cell's
-    `level` (0-4) sets its shade: 0 means no free spot, 4 means most are free.
+    Counts the spots of `lot`, or of every lot the user can use (only the
+    accessible ones with `accessible_only`). A cell's `level` (0-4) sets its
+    shade: 0 means no free spot, 4 means most are free.
     """
     current = current or now()
     lots = [lot] if lot is not None else eligible_lots(user)
@@ -264,6 +265,8 @@ def chart_columns(user, lot=None, current=None):
     all_spots = _open_spots(
         areas, datetime.combine(days[0], time.min)
     )
+    if accessible_only:
+        all_spots = [spot for spot in all_spots if spot.is_accessible]
     ranges = active_reservations_by_spot(
         [spot.id for spot in all_spots], _opening(days[0]), _closing(days[-1])
     )
@@ -305,8 +308,12 @@ def chart_columns(user, lot=None, current=None):
     return columns
 
 
-def lot_summary(user, lot, start, end):
-    """A lot card for the chosen time: its spots, and how many are free for the whole time."""
+def lot_summary(user, lot, start, end, accessible_only=False):
+    """A lot card for the chosen time: its spots, and how many are free for the whole time.
+
+    Also splits them into accessible and standard spots (SRS REQ.5.3).
+    With `accessible_only`, only accessible spots are counted.
+    """
     spots = (
         [
             spot
@@ -316,8 +323,12 @@ def lot_summary(user, lot, start, end):
         if is_lot_active(lot)
         else []
     )
+    if accessible_only:
+        spots = [spot for spot in spots if spot.is_accessible]
     ranges = active_reservations_by_spot([spot.id for spot in spots], start, end)
     free = [spot for spot in spots if not ranges[spot.id]]
+    accessible_total = sum(1 for spot in spots if spot.is_accessible)
+    accessible_free = sum(1 for spot in free if spot.is_accessible)
     return {
         'id': lot.id,
         'name': lot.name,
@@ -326,23 +337,27 @@ def lot_summary(user, lot, start, end):
         'is_active': is_lot_active(lot),
         'spots': len(spots),
         'free': len(free),
-        'accessible_free': sum(1 for spot in free if spot.is_accessible),
+        'accessible_total': accessible_total,
+        'accessible_free': accessible_free,
+        'standard_total': len(spots) - accessible_total,
+        'standard_free': len(free) - accessible_free,
     }
 
 
-def lot_summaries(user, start, end):
+def lot_summaries(user, start, end, accessible_only=False):
     """Cards for every lot the user can use, active ones first, most free spots on top."""
-    lots = [lot_summary(user, lot, start, end) for lot in eligible_lots(user)]
+    lots = [lot_summary(user, lot, start, end, accessible_only) for lot in eligible_lots(user)]
     lots.sort(key=lambda lot: (not lot['is_active'], -lot['free'], lot['name']))
     return lots
 
 
-def spot_grid(user, lot, start, end, current=None):
+def spot_grid(user, lot, start, end, current=None, accessible_only=False):
     """The floors of `lot` the user can use, each with its spots for the chosen time.
 
     A spot is 'available' if it's free for the whole time, 'reserved' if
-    someone has part of it, or 'full' if that day has no free slot left.
-    Only available spots the user is allowed to take are selectable.
+    someone has part of it (or is holding it from Quick Find), or 'full' if
+    that day has no free slot left. Only available spots the user is allowed
+    to take are selectable. With `accessible_only`, only accessible spots are listed.
     """
     current = current or now()
     day = start.date()
@@ -352,13 +367,17 @@ def spot_grid(user, lot, start, end, current=None):
         for spot in _open_spots(areas, start)
         if _reservation_fits_schedule(spot, end)
     ]
-    ranges = active_reservations_by_spot([spot.id for spot in spots], _opening(day), _closing(day))
+    if accessible_only:
+        spots = [spot for spot in spots if spot.is_accessible]
+    spot_ids = [spot.id for spot in spots]
+    ranges = active_reservations_by_spot(spot_ids, _opening(day), _closing(day))
+    held = SpotHold.held_by_others(spot_ids, start, end, user.id, current)
 
     floors = []
     for area in areas:
         tiles = []
         for spot in (spot for spot in spots if spot.lot_id == area.id):
-            if not _is_taken(ranges[spot.id], start, end):
+            if not _is_taken(ranges[spot.id], start, end) and spot.id not in held:
                 state = 'available'
             elif any(slot['state'] == 'free' for slot in day_timeline(day, ranges[spot.id], current)):
                 state = 'reserved'
@@ -371,6 +390,8 @@ def spot_grid(user, lot, start, end, current=None):
                 'is_accessible': bool(spot.is_accessible),
                 'selectable': state == 'available' and spot.is_reservable_by(user),
             })
+        if not tiles:
+            continue
         floors.append({
             'number': floor_number(area),
             'free': sum(1 for tile in tiles if tile['state'] == 'available'),
@@ -443,9 +464,73 @@ def reserve(user, spot_id, start, end):
             raise ReservationError('Ya tienes una reservación en ese horario.')
         if overlapping.filter(Reservation.spot_id == spot.id).first() is not None:
             raise ReservationError('Este espacio ya está reservado en ese horario. Escoge otro horario u otro espacio.')
+        if SpotHold.held_by_others([spot.id], start, end, user.id, current):
+            raise ReservationError('Otra persona está considerando este espacio en este momento. Escoge otro espacio o inténtalo en unos minutos.')
 
         reservation = Reservation.create(user, spot, start, end)
         db.session.add(reservation)
+        SpotHold.release_for_user(user.id)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    return reservation
+
+def _extension_end(reservation):
+    extension_end = reservation.end_time + _slot()
+    closing = _closing(reservation.end_time.date())
+    return extension_end if extension_end <= closing else None
+
+
+def extension_available(reservation, expected_end=None, current=None):
+    """Whether the next configured time slot can be added to this reservation."""
+    current = current or now()
+    if (
+        reservation.status != 'Active'
+        or reservation.check_in_time is None
+        or reservation.check_out_time is not None
+        or reservation.end_time <= current
+        or (expected_end is not None and reservation.end_time != expected_end)
+    ):
+        return False
+
+    extension_end = _extension_end(reservation)
+    if extension_end is None:
+        return False
+    spot = db.session.get(Spots, reservation.spot_id)
+    if spot is None or not _reservation_fits_schedule(spot, extension_end):
+        return False
+
+    overlapping = Reservation.active_overlapping(
+        reservation.end_time, extension_end
+    )
+    if overlapping.filter(Reservation.spot_id == reservation.spot_id).first():
+        return False
+    if overlapping.filter(Reservation.user_id == reservation.user_id).first():
+        return False
+    return True
+
+
+def extend_reservation(reservation, expected_end):
+    """Extend by one configured slot, rechecking availability before saving."""
+    try:
+        db.session.execute(
+            db.update(Spots)
+            .where(Spots.id == reservation.spot_id)
+            .values(id=Spots.id)
+        )
+        db.session.refresh(reservation, with_for_update=True)
+        if not extension_available(reservation, expected_end=expected_end):
+            raise ReservationError(
+                'Ya no es posible extender esta reservación por un bloque.'
+            )
+        extension_end = _extension_end(reservation)
+        if extension_end is None:
+            raise ReservationError(
+                'Ya no es posible extender esta reservación por un bloque.'
+            )
+        reservation.end_time = extension_end
+        reservation.checkout_reminder_sent_at = None
         db.session.commit()
     except Exception:
         db.session.rollback()

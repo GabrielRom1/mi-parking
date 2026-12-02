@@ -26,28 +26,17 @@ def create_app(config_class=Config):
     mail.init_app(app)
     init_db(app, bcrypt)
 
-    from app import view_as
-    view_as.init_app(app)
-
     from app.routes.auth import auth_bp
     from app.routes.public import public_bp
     from app.routes.lots import lots_bp
     from app.routes.reservations import reservations_bp
     from app.routes.reports import reports_bp
     from app.routes.profile import profile_bp
-    from app import view_as
-    view_as.init_app(app)
-
-    from app import navigation
-    navigation.init_app(app)
-
-    from app.routes.auth import auth_bp
-    from app.routes.public import public_bp
-    from app.routes.lots import lots_bp
-    from app.routes.reservations import reservations_bp
-    from app.routes.reports import reports_bp
-    from app.routes.profile import profile_bp
+    from app.routes.users import users_bp
     from app.routes.incidents import incidents_bp
+    from app import navigation, view_as
+    navigation.init_app(app)
+    view_as.init_app(app)
 
     app.register_blueprint(auth_bp, url_prefix="/")
     app.register_blueprint(public_bp, url_prefix="/")
@@ -55,6 +44,7 @@ def create_app(config_class=Config):
     app.register_blueprint(reservations_bp, url_prefix="/reservations")
     app.register_blueprint(reports_bp, url_prefix="/admin/reports")
     app.register_blueprint(profile_bp, url_prefix="/profile")
+    app.register_blueprint(users_bp, url_prefix="/admin/users")
     app.register_blueprint(incidents_bp, url_prefix="/")
 
     return app
