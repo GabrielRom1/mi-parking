@@ -1,0 +1,18 @@
+{% from 'include/icons.html' import icon %}
+{# Toasts: the notifications admin pages show after saving (lots.js, users.js).
+	A manual popover so they render above modal dialogs.
+	On Lot Management, while its dialog is open they move into the band the dialog keeps free at the top. #}
+<div popover="manual" data-toasts class="inset-auto top-[88px] data-[over-dialog]:top-4 right-[max(16px,calc((100vw-1200px)/2))] pointer-events-none m-0 w-[400px] overflow-visible border-0 bg-transparent p-0 font-body text-body text-ink"></div>
+
+<template id="toast-template">
+	<div data-toast class="group pointer-events-auto flex items-center gap-3 rounded-[10px] border border-gray-200 bg-white py-3.5 pr-3 pl-4 shadow-menu motion-safe:animate-toast-in data-[closing]:motion-safe:animate-toast-out">
+		<span class="w-1 self-stretch rounded-[2px] bg-green-600 group-data-[tone=error]:bg-brand-700"></span>
+		<span class="text-green-600 group-data-[tone=error]:hidden">{{ icon('check-circle', 'size-5') }}</span>
+		<span class="hidden text-brand-700 group-data-[tone=error]:block">{{ icon('alert-circle', 'size-5') }}</span>
+		<div class="min-w-0 flex-1">
+			<p class="font-semibold" data-toast-title></p>
+			<p class="mt-0.5 text-small text-black-700" data-toast-message></p>
+		</div>
+		<button type="button" data-toast-close aria-label="Cerrar" class="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-black-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-200">{{ icon('x', 'size-4') }}</button>
+	</div>
+</template>
