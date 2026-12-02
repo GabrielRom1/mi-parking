@@ -44,6 +44,35 @@ class User(db.Model):
 			db.func.lower(cls.email) == normalized_email
 		).first()
 
+	@classmethod
+	def search(cls, text=None, role_name=None):
+		"""Users ordered by last name, matching `text` in the name or email.
+		`role_name` filters by role; 'none' means users without a role."""
+		query = cls.query
+		text = (text or '').strip().lower()
+		if text:
+			pattern = f'%{text}%'
+			query = query.filter(db.or_(
+				db.func.lower(cls.first_name + ' ' + cls.last_name).like(pattern),
+				db.func.lower(cls.email).like(pattern),
+			))
+		if role_name == 'none':
+			query = query.filter(cls.role_id.is_(None))
+		elif role_name:
+			query = query.filter(cls.role.has(name=role_name))
+		return query.order_by(cls.last_name, cls.first_name).all()
+
+	@classmethod
+	def count_admins(cls):
+		return cls.query.filter(cls.role.has(name='admin')).count()
+
+	@classmethod
+	def change_roles(cls, changes):
+		"""Save every (user, role) pair together, in one commit."""
+		for user, role in changes:
+			user.role = role
+		db.session.commit()
+
 	@property
 	def is_admin(self):
 		return self.role is not None and self.role.name == 'admin'
