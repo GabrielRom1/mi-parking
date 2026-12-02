@@ -1995,14 +1995,20 @@
     }
   }
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 704738d3a1f3edbc192118ec1ed2a5a660d7c704
   .disabled\:opacity-50:disabled {
     opacity: 50%;
   }
   .disabled\:opacity-60:disabled {
     opacity: 60%;
   }
+<<<<<<< HEAD
 =======
 >>>>>>> develop
+=======
+>>>>>>> 704738d3a1f3edbc192118ec1ed2a5a660d7c704
   .has-disabled\:cursor-not-allowed:has(:disabled) {
     cursor: not-allowed;
   }
