@@ -45,6 +45,7 @@ def login():
             session.clear()
             session.permanent = True
             session['user_id'] = user.id
+            flash({'title': f'¡Bienvenido/a, {user.first_name}!', 'message': 'Iniciaste sesión correctamente.'}, 'toast')
             # Back to the page they were trying to open, or to their home:
             # lot management for admins, Reservar for everyone else.
             return redirect(safe_next(user, request.args.get('next')) or home_url(user))
@@ -90,6 +91,8 @@ def register():
 @auth_bp.route('/logout')
 def logout():
     session.clear()
+    # After session.clear(), or the message would be wiped with the old session.
+    flash({'title': 'Sesión cerrada', 'message': 'Cerraste sesión correctamente. ¡Hasta pronto!'}, 'toast')
     return redirect(landing_url())
 
 

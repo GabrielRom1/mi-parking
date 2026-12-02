@@ -11,9 +11,10 @@
 	<body class="min-h-screen bg-cream-light font-sans text-ink">
 	{% block flashes %}
 	{% with messages = get_flashed_messages(with_categories=true) %}
-		{% if messages %}
+		{% include 'include/flash_toasts.html' %}
+		{% if messages | rejectattr(0, 'equalto', 'toast') | list %}
 			<div class="mx-auto max-w-3xl px-5 pt-5" role="status">
-				{% for category, message in messages %}
+				{% for category, message in messages if category != 'toast' %}
 					<p class="rounded-lg border border-ink/10 bg-paper px-4 py-3 text-sm">{{ message }}</p>
 				{% endfor %}
 			</div>
