@@ -9,7 +9,8 @@ from app.view_as import stop_viewing_as_user
 
 def role_required(role_name=None):
     """Send logged-out users to the login page and block other roles with a 403.
-    Admin-only pages also end 'View as user', so they always get the admin navbar
+    Admin-only pages also end 'View as user', so they always get the admin navbar.
+
     A logged-out visitor opening a page comes back to it after logging in (`next`).
     """
     def decorator(view):

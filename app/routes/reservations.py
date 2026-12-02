@@ -263,6 +263,7 @@ def create():
         ),
     ), 201
 
+
 @reservations_bp.route('/<int:reservation_id>/calendar.ics', methods=['GET'])
 @role_required()
 def calendar(reservation_id):
@@ -407,22 +408,19 @@ def checkout_action(token):
 @reservations_bp.route('/mine', methods=['GET'])
 @role_required()
 def mine():
-    user = _current_user()
-    my_reservations.cancel_no_shows(user)
-    active = my_reservations.my_reservations(user)
-    return render_template(
-        'reservations/mine.html',
-        user=user,
-        today=active['current'],
-        upcoming=active['upcoming'],
-        past=my_reservations.past_reservations(user),
-        current=now(),
-        spot_label=spot_label,
-        form=CancelReservationForm(),
-        incident_types=incidents.INCIDENT_TYPES,
-        check_in_opens=my_reservations.check_in_opens,
-        check_in_closes=my_reservations.check_in_closes,
-    )
+    """Mis reservaciones (SRS REQ.3.2).
+
+    Browsers get the page (a placeholder until the real one replaces its template).
+    Scripts that ask for JSON get the user's active reservations: 'current' have
+    started, 'upcoming' haven't.
+    """
+    if request.accept_mimetypes.best != 'application/json':
+        return render_template('reservations/mine.html', user=_current_user())
+    groups = my_reservations.my_reservations(_current_user())
+    return jsonify(
+        current=[_reservation_json(r) for r in groups['current']],
+        upcoming=[_reservation_json(r) for r in groups['upcoming']],
+    ), 200
 
 
 @reservations_bp.route('/<int:reservation_id>/cancel', methods=['POST'])

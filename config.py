@@ -52,3 +52,6 @@ class Config:
 
     # Spot search (Feature 5). A Quick Find suggestion is held for this long.
     QUICK_FIND_HOLD_MINUTES = 5
+    # Demo reservations and incident reports (app/demo_data.py), added once while there are
+    # no reservations. Set SEED_DEMO_DATA=false to start with an empty database.
+    SEED_DEMO_DATA = os.environ.get('SEED_DEMO_DATA', 'true').lower() == 'true'
