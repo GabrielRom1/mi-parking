@@ -221,7 +221,9 @@
 		dialog.addEventListener('click', (event) => {
 			if (event.target === dialog || event.target.closest('[data-close-dialog]')) {
 				dialog.close();
-				if (event.target.closest('[data-reload]')) window.location.reload();
+				// With a replacement still pending, the close handler declines it and reloads with its message.
+				const declining = dialog.replacement && !dialog.decided;
+				if (event.target.closest('[data-reload]') && !declining) window.location.reload();
 			}
 		});
 	});
@@ -358,14 +360,19 @@
 		});
 	});
 
-	// Closing the result without accepting ("No, gracias", Esc or the backdrop) declines the offer,
-	// so it doesn't stay pending in the session.
-	dialogs['incident-result'].addEventListener('close', () => {
+	// Closing the result without accepting ("No, gracias", Esc or the backdrop) declines the offer.
+	// The server closes the reservation, so the page reloads to show it with the server's message.
+	dialogs['incident-result'].addEventListener('close', async () => {
 		const dialog = dialogs['incident-result'];
 		if (!dialog.replacement || dialog.decided) return;
 		dialog.decided = true;
 		const body = new FormData(dialog.querySelector('[data-form]'));
 		body.append('decision', 'decline');
-		fetch(dialog.info.urls.replacement, { method: 'POST', body, keepalive: true }).catch(() => {});
+		try {
+			const data = await post(dialog.info.urls.replacement, body);
+			reloadWithToast('Rechazaste el reemplazo', data.message);
+		} catch (error) {
+			showToast({ tone: 'error', title: 'No pudimos registrar tu respuesta', message: error.message });
+		}
 	});
 })();

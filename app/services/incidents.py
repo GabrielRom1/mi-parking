@@ -163,3 +163,21 @@ def accept_replacement(user, reservation_id, spot_id):
         db.session.rollback()
         raise
     return replacement
+
+
+def decline_replacement(user, reservation_id):
+    """Close the original reservation: its spot couldn't be used and the user turned down the replacement.
+
+    The report stays open for the admin.
+    """
+    original = get_own_reservation(user, reservation_id)
+    report = original.incident_report
+    if report is None:
+        raise ReservationError('Esta reservación no tiene un reporte de incidente.')
+    if report.replacement_reservation_id is not None:
+        raise ReservationError('Ya aceptaste un espacio de reemplazo para este reporte.')
+    if original.status == 'Active':
+        original.status = 'Cancelled'
+        original.cancelation_reason = f'Cerrada por el reporte de incidente #{report.id}: se rechazó el reemplazo'
+        db.session.commit()
+    return original

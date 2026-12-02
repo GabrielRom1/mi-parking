@@ -597,9 +597,15 @@ def replacement_decision(reservation_id):
         return jsonify(message='No tienes una oferta de reemplazo pendiente para esta reservación.'), 422
 
     if form.decision.data == 'decline':
+        try:
+            incidents.decline_replacement(user, reservation_id)
+        except ReservationError as error:
+            return jsonify(message=str(error)), 422
         offers.pop(str(reservation_id))
         session['replacement_offers'] = offers
-        return jsonify(message='Rechazaste el espacio de reemplazo. Tu reporte sigue abierto.'), 200
+        return jsonify(
+            message='Rechazaste el espacio de reemplazo y cerramos tu reservación. Tu reporte sigue abierto para administración.',
+        ), 200
 
     try:
         replacement = incidents.accept_replacement(user, reservation_id, spot_id)
