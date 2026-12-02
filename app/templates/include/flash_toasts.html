@@ -1,0 +1,7 @@
+{# Hands the messages flashed as 'toast' to js/flash-toasts.js, which shows them in the
+	toast stack (include/toasts.html). Needs `messages` from get_flashed_messages(with_categories=true). #}
+{% set flash_toasts = messages | selectattr(0, 'equalto', 'toast') | map(attribute=1) | list %}
+{% if flash_toasts %}
+	<script type="application/json" data-flash-toasts>{{ flash_toasts | tojson }}</script>
+	<script src="{{ url_for('static', filename='js/flash-toasts.js') }}" defer></script>
+{% endif %}

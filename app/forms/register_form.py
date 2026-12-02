@@ -68,6 +68,7 @@ class RegisterForm(FlaskForm):
     requires_accessible_spot = RadioField(
         "¿Necesitas un espacio accesible?",
         choices=[("yes", "Sí"), ("no", "No")],
+        default="no",
         validators=[InputRequired()],
     )
 

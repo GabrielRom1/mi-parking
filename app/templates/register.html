@@ -6,8 +6,8 @@
 {% block flashes %}{% endblock %}
 
 {% block body %}
-	<main class="grid min-h-screen place-items-center px-3 py-4">
-		<section class="w-full max-w-[560px] rounded-[20px] border border-ink/10 bg-paper p-6 shadow-[0_24px_70px_rgb(38_28_2_/_0.10)] sm:p-10" aria-labelledby="register-title">
+	<main class="grid min-h-screen place-items-center border-t-[3px] border-brand bg-[#f4f4f5] px-5 py-8">
+		<section class="w-full max-w-[560px] rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-[0_24px_70px_rgb(38_28_2/0.18)] sm:p-10" aria-labelledby="register-title">
 			<a href="{{ landing_url() }}" class="mb-2 inline-block text-xs font-bold tracking-[0.12em] text-brand uppercase hover:underline">Mi-Parking</a>
 			<h1 class="text-[clamp(1.8rem,6vw,2.15rem)] leading-tight font-bold tracking-[-0.045em]" id="register-title">Crea tu cuenta</h1>
 			{% with flash_margin = 'mt-5' %}{% include 'include/auth_flashes.html' %}{% endwith %}
@@ -20,7 +20,7 @@
 				<div class="grid gap-5 sm:grid-cols-2">
 					<div class="grid content-start gap-2">
 						{{ form.first_name.label(class_="text-sm font-semibold") }}
-						{{ form.first_name(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-paper px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15", autocomplete="given-name", placeholder="Tu nombre") }}
+						{{ form.first_name(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-white px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15", autocomplete="given-name", placeholder="Tu nombre") }}
 						{% for error in form.first_name.errors %}
 							<p class="text-sm text-red-700" role="alert">{{ error }}</p>
 						{% endfor %}
@@ -28,7 +28,7 @@
 
 					<div class="grid content-start gap-2">
 						{{ form.last_name.label(class_="text-sm font-semibold") }}
-						{{ form.last_name(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-paper px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15", autocomplete="family-name", placeholder="Tu apellido") }}
+						{{ form.last_name(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-white px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15", autocomplete="family-name", placeholder="Tu apellido") }}
 						{% for error in form.last_name.errors %}
 							<p class="text-sm text-red-700" role="alert">{{ error }}</p>
 						{% endfor %}
@@ -37,7 +37,7 @@
 
 				<div class="grid gap-2">
 					{{ form.email.label(class_="text-sm font-semibold") }}
-					{{ form.email(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-paper px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15", autocomplete="email", placeholder="tu@correo.com") }}
+					{{ form.email(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-white px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15", autocomplete="email", placeholder="tu@correo.com") }}
 					{% for error in form.email.errors %}
 						<p class="text-sm text-red-700" role="alert">{{ error }}</p>
 					{% endfor %}
@@ -45,7 +45,7 @@
 
 				<div class="grid gap-2">
 					{{ form.password.label(class_="text-sm font-semibold") }}
-					{{ form.password(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-paper px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15", autocomplete="new-password", minlength="8", pattern="(?=.*[A-Z])(?=.*[0-9])(?=.*[?!#$&]).{8,}", title="Usa al menos 8 caracteres, una letra mayúscula, un número y uno de estos símbolos: (?, !, #, $, &)", placeholder="Crea una contraseña segura") }}
+					{{ form.password(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-white px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15", autocomplete="new-password", minlength="8", pattern="(?=.*[A-Z])(?=.*[0-9])(?=.*[?!#$&]).{8,}", title="Usa al menos 8 caracteres, una letra mayúscula, un número y uno de estos símbolos: (?, !, #, $, &)", placeholder="Crea una contraseña segura") }}
 					<p class="text-xs leading-relaxed text-ink/60">Mínimo 8 caracteres, una mayúscula, un número y un símbolo: (?, !, #, $, &).</p>
 					{% for error in form.password.errors %}
 						<p class="text-sm text-red-700" role="alert">{{ error }}</p>
@@ -54,7 +54,7 @@
 
 				<div class="grid gap-2">
 					{{ form.confirm_password.label(class_="text-sm font-semibold") }}
-					{{ form.confirm_password(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-paper px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15", autocomplete="new-password", placeholder="Repite tu contraseña") }}
+					{{ form.confirm_password(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-white px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15", autocomplete="new-password", placeholder="Repite tu contraseña") }}
 					{% for error in form.confirm_password.errors %}
 						<p class="text-sm text-red-700" role="alert">{{ error }}</p>
 					{% endfor %}
@@ -62,7 +62,7 @@
 
 				<div class="grid gap-2">
 					{{ form.user_role.label(class_="text-sm font-semibold") }}
-					{{ form.user_role(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-paper px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15") }}
+					{{ form.user_role(class_="min-h-12 w-full rounded-[10px] border border-cool-gray bg-white px-3.5 text-[0.95rem] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15") }}
 					{% for error in form.user_role.errors %}
 						<p class="text-sm text-red-700" role="alert">{{ error }}</p>
 					{% endfor %}
