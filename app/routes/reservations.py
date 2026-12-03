@@ -416,6 +416,7 @@ def mine():
     user = _current_user()
     if request.accept_mimetypes.best != 'application/json':
         my_reservations.cancel_no_shows(user)
+        my_reservations.cancel_overdue_checkouts(user)
         active = my_reservations.my_reservations(user)
         return render_template(
             'reservations/mine.html',

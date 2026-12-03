@@ -8,11 +8,10 @@ from app.models.User import User
 from app.services.notifications import (
     checkout_action_url,
     send_cancellation_email,
-    send_checkout_timeout_email,
     send_checkout_reminder_email,
     send_scheduled_action_admin_notice,
 )
-from app.services.my_reservations import cancel_no_shows
+from app.services.my_reservations import cancel_no_shows, cancel_overdue_checkouts
 from app.services.reservations import extension_available, now
 
 
@@ -25,23 +24,8 @@ def cancel_reservations_without_check_in(app):
 
 def cancel_reservations_without_check_out(app):
     with app.app_context():
-        grace_minutes = app.config['RESERVATION_CHECKOUT_GRACE_MINUTES']
-        deadline = now() - timedelta(minutes=grace_minutes)
-        reservations = Reservation.checked_in_without_checkout_before(
-            deadline
-        ).all()
-
-        for reservation in reservations:
-            reservation.status = 'Cancelled'
-            reservation.cancelation_reason = (
-                'Sin check-out dentro del periodo de gracia'
-            )
-
+        reservations = cancel_overdue_checkouts()
         if reservations:
-            db.session.commit()
-            for reservation in reservations:
-                send_checkout_timeout_email(reservation.user, reservation)
-
             app.logger.info(
                 'Se cancelaron %s reservaciones sin check-out',
                 len(reservations),
