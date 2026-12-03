@@ -11,9 +11,9 @@
 {% set badges = {
 	'checked_in': ('En curso',        'bg-green-50 text-green-700'),
 	'waiting':    ('Falta check-in',  'bg-amber-50 text-amber-700'),
-	'upcoming':   ('Próxima',         'bg-red-50 text-brand'),
-	'Completed':  ('Completada',      'bg-gray-100 text-ink/70'),
-	'Cancelled':  ('Cancelada',       'bg-gray-100 text-ink/70'),
+	'upcoming':   ('Próxima',         'bg-green-50 text-green-700'),
+	'Completed':  ('Completada',      'bg-green-50 text-green-700'),
+	'Cancelled':  ('Cancelada',       'bg-red-50 text-brand'),
 } %}
 {% set filters = [('all', 'Todas'), ('Active', 'Activas'), ('Completed', 'Completadas'), ('Cancelled', 'Canceladas')] %}
 
@@ -282,7 +282,7 @@
 			<p data-replacement-title class="mt-1 font-['Barlow_Semi_Condensed',sans-serif] text-[22px] leading-7 font-semibold"></p>
 			<p data-replacement-detail class="mt-0.5 text-ink/70"></p>
 		</div>
-		<p data-replacement-note hidden class="text-[13px] text-ink/60">Si aceptas, tu reservación original se cierra y se crea una nueva. Te llegará un correo de confirmación. Si no aceptas, tu reporte igual le llega a administración.</p>
+		<p data-replacement-note hidden class="text-[13px] text-ink/60">Tu reservación original ya se cerró. Si aceptas, se crea una nueva en este espacio y te llegará un correo de confirmación. Si no aceptas, tu reporte igual le llega a administración.</p>
 
 		<div data-no-replacement hidden class="flex flex-col items-center gap-1 rounded-xl bg-[#f3f2ef] px-5 py-6 text-center">
 			<span class="text-ink/60">{{ icon('car', 'size-6') }}</span>
@@ -294,8 +294,7 @@
 		<div class="flex flex-wrap justify-end gap-2">
 			<button type="button" data-close-dialog data-reload class="{{ secondary_button }}" data-label-replacement="No, gracias" data-label-none="Cerrar"></button>
 			<button type="submit" data-submit data-replacement-only class="{{ primary_button }}">{{ icon('circle-check') }}Aceptar reemplazo</button>
-			{# TODO: point to My Reports once that page exists!!! #}
-			<a href="#" data-no-replacement-only class="{{ primary_button }}">Ir a Mis reportes</a>
+			<a href="{{ url_for('incidents.mine') }}" data-no-replacement-only class="{{ primary_button }}">Ir a Mis reportes</a>
 		</div>
 	</form>
 </dialog>
