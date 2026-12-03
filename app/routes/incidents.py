@@ -81,6 +81,8 @@ def _replacement_details(report):
     return {
         'lot': area.parent.name if area.parent is not None else area.name,
         'label': spot_label(replacement.spot),
+        'floor': floor_number(area),
+        'reservation': replacement,
     }
 
 
@@ -133,6 +135,7 @@ def _render_panel(report, form):
         'incidents/include/panel.html',
         report=report,
         spot=_spot_details(report),
+        replacement=_replacement_details(report),
         form=form,
         **_labels(),
     )
@@ -151,6 +154,7 @@ def _render_index(open_report=None, form=None, status=200):
         status_filters=STATUS_FILTERS,
         open_report=open_report,
         spot=_spot_details(open_report) if open_report else None,
+        replacement=_replacement_details(open_report) if open_report else None,
         form=form,
         **_labels(),
     ), status
