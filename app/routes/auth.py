@@ -65,7 +65,9 @@ def register():
     form = RegisterForm()
 
     if form.validate_on_submit():
-        role = Role.query.filter_by(name=form.user_role.data).one()
+        role = None
+        if form.user_role.data:
+            role = Role.query.filter_by(name=form.user_role.data).one()
 
         user = User.create_user(
             email=form.email.data,
