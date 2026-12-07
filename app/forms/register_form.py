@@ -1,6 +1,7 @@
 from flask_wtf import FlaskForm
 from wtforms import PasswordField, RadioField, SelectField, StringField
 from wtforms.validators import (
+    AnyOf,
     DataRequired,
     Email,
     EqualTo,
@@ -59,10 +60,12 @@ class RegisterForm(FlaskForm):
     user_role = SelectField(
         "Rol de usuario",
         choices=[
+            ("", "Ninguno"),
             ("estudiante", "Estudiante"),
             ("empleado", "Empleado"),
         ],
-        validators=[InputRequired()],
+        default="",
+        validators=[AnyOf(["", "estudiante", "empleado"])],
     )
     
     requires_accessible_spot = RadioField(

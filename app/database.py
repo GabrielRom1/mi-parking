@@ -18,6 +18,11 @@ DEMO_USERS = (
         True,
     ),
     ("sin.rol.demo@example.demo", "Persona", "Sin rol", None, False),
+    ("gabriel.romero5@upr.edu", "Gabriel", "Romero", "empleado", False),
+    ("pablo.torres7@upr.edu", "Pablo", "Torres", "estudiante", True),
+    ("uriel.fuentes@upr.edu", "Uriel", "Fuentes", "estudiante", False),
+    ("nestor.martinez5@upr.edu", "Néstor", "Martínez", "empleado", True),
+    ("yaira.rivera7@upr.edu", "Yaira", "Rivera", "admin", False),
 )
 
 # More students and staff, so the demo reservations (app/demo_data.py) can fill

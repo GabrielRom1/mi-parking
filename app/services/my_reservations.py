@@ -4,7 +4,10 @@ from flask import current_app
 
 from app.database import db
 from app.models import Lots, Reservation, Spots
-from app.services.notifications import send_cancellation_email
+from app.services.notifications import (
+    send_cancellation_email,
+    send_checkout_timeout_email,
+)
 from app.services.reservations import (
     ReservationError,
     _closing,
@@ -15,6 +18,7 @@ from app.services.reservations import (
 )
 
 NO_SHOW_REASON = 'Sin check-in dentro del periodo de gracia'
+NO_CHECKOUT_REASON = 'Sin check-out dentro del periodo de gracia'
 
 
 def cancel_no_shows(user=None):
@@ -37,6 +41,29 @@ def cancel_no_shows(user=None):
     db.session.commit()
     for reservation in reservations:
         send_cancellation_email(reservation.user, reservation)
+    return reservations
+
+
+def cancel_overdue_checkouts(user=None):
+    """Cancel the checked-in reservations that ended RESERVATION_CHECKOUT_GRACE_MINUTES ago without a check-out.
+
+    The scheduler runs this every minute for everyone (app/jobs.py). The pages run it for
+    the current user too, so an old reservation is never shown as in progress.
+    Returns the cancelled reservations.
+    """
+    deadline = now() - timedelta(minutes=current_app.config['RESERVATION_CHECKOUT_GRACE_MINUTES'])
+    query = Reservation.checked_in_without_checkout_before(deadline)
+    if user is not None:
+        query = query.filter(Reservation.user_id == user.id)
+    reservations = query.all()
+    if not reservations:
+        return []
+    for reservation in reservations:
+        reservation.status = 'Cancelled'
+        reservation.cancelation_reason = NO_CHECKOUT_REASON
+    db.session.commit()
+    for reservation in reservations:
+        send_checkout_timeout_email(reservation.user, reservation)
     return reservations
 
 

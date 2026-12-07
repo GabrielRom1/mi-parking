@@ -410,13 +410,28 @@ def checkout_action(token):
 def mine():
     """Mis reservaciones (SRS REQ.3.2).
 
-    Browsers get the page (a placeholder until the real one replaces its template).
-    Scripts that ask for JSON get the user's active reservations: 'current' have
-    started, 'upcoming' haven't.
+    Browsers get the page. Scripts that ask for JSON get the user's active
+    reservations: 'current' have started, 'upcoming' haven't.
     """
+    user = _current_user()
     if request.accept_mimetypes.best != 'application/json':
-        return render_template('reservations/mine.html', user=_current_user())
-    groups = my_reservations.my_reservations(_current_user())
+        my_reservations.cancel_no_shows(user)
+        my_reservations.cancel_overdue_checkouts(user)
+        active = my_reservations.my_reservations(user)
+        return render_template(
+            'reservations/mine.html',
+            user=user,
+            today=active['current'],
+            upcoming=active['upcoming'],
+            past=my_reservations.past_reservations(user),
+            current=now(),
+            spot_label=spot_label,
+            form=CancelReservationForm(),
+            incident_types=incidents.INCIDENT_TYPES,
+            check_in_opens=my_reservations.check_in_opens,
+            check_in_closes=my_reservations.check_in_closes,
+        )
+    groups = my_reservations.my_reservations(user)
     return jsonify(
         current=[_reservation_json(r) for r in groups['current']],
         upcoming=[_reservation_json(r) for r in groups['upcoming']],
@@ -583,9 +598,15 @@ def replacement_decision(reservation_id):
         return jsonify(message='No tienes una oferta de reemplazo pendiente para esta reservación.'), 422
 
     if form.decision.data == 'decline':
+        try:
+            incidents.decline_replacement(user, reservation_id)
+        except ReservationError as error:
+            return jsonify(message=str(error)), 422
         offers.pop(str(reservation_id))
         session['replacement_offers'] = offers
-        return jsonify(message='Rechazaste el espacio de reemplazo. Tu reporte sigue abierto.'), 200
+        return jsonify(
+            message='Rechazaste el espacio de reemplazo y cerramos tu reservación. Tu reporte sigue abierto para administración.',
+        ), 200
 
     try:
         replacement = incidents.accept_replacement(user, reservation_id, spot_id)

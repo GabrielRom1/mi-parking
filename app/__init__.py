@@ -26,6 +26,17 @@ def create_app(config_class=Config):
     mail.init_app(app)
     init_db(app, bcrypt)
 
+    app.config.update(
+        SCHEDULER_API_ENABLED=False,
+    )
+
+    scheduler.init_app(app)
+
+    from app.jobs import register_jobs
+    register_jobs(scheduler, app)
+    if not app.debug or os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
+        scheduler.start()
+
     from app.routes.auth import auth_bp
     from app.routes.public import public_bp
     from app.routes.lots import lots_bp

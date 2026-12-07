@@ -43,8 +43,47 @@ STATUS_SLUGS = {status: slug for slug, status in STATUS_FILTERS.items()}
 @incidents_bp.route('/incidents/', methods=['GET'])
 @role_required()
 def mine():
-    # Placeholder so every link in the navigation flow leads somewhere.
-    return render_template('incidents/mine.html', user=current_user())
+    user = current_user()
+    status_filter = _status_filter()
+    reports = IncidentReport.get_for_user(user.id)
+    by_status = {}
+    for report in reports:
+        by_status[report.status] = by_status.get(report.status, 0) + 1
+    counts = {slug: by_status.get(status, 0) for slug, status in STATUS_FILTERS.items()}
+    counts['all'] = len(reports)
+    if status_filter:
+        reports = [r for r in reports if r.status == STATUS_FILTERS[status_filter]]
+    return render_template(
+        'incidents/mine.html',
+        user=user,
+        reports=[(report, _spot_details(report), _replacement_details(report)) for report in reports],
+        counts=counts,
+        status_filter=status_filter,
+        status_filters=STATUS_FILTERS,
+        **_labels(),
+    )
+
+
+@incidents_bp.route('/incidents/<int:report_id>/photo', methods=['GET'])
+@role_required()
+def photo(report_id):
+    report = _get_report_or_404(report_id)
+    if report.user_id != current_user().id:
+        abort(404)
+    return _send_photo(report)
+
+
+def _replacement_details(report):
+    replacement = report.replacement_reservation
+    if replacement is None or replacement.spot is None:
+        return None
+    area = replacement.spot.lot
+    return {
+        'lot': area.parent.name if area.parent is not None else area.name,
+        'label': spot_label(replacement.spot),
+        'floor': floor_number(area),
+        'reservation': replacement,
+    }
 
 
 # ========== Admin review (REQ.4.2) ==========
@@ -96,6 +135,7 @@ def _render_panel(report, form):
         'incidents/include/panel.html',
         report=report,
         spot=_spot_details(report),
+        replacement=_replacement_details(report),
         form=form,
         **_labels(),
     )
@@ -114,6 +154,7 @@ def _render_index(open_report=None, form=None, status=200):
         status_filters=STATUS_FILTERS,
         open_report=open_report,
         spot=_spot_details(open_report) if open_report else None,
+        replacement=_replacement_details(open_report) if open_report else None,
         form=form,
         **_labels(),
     ), status
@@ -180,7 +221,9 @@ def admin_photo(report_id):
     instance/ (see services.incidents._save_photo). Only the file name is used, and
     send_from_directory rejects anything outside that folder.
     """
-    report = _get_report_or_404(report_id)
+    return _send_photo(_get_report_or_404(report_id))
+
+def _send_photo(report):
     if not report.photo_path:
         abort(404)
     name = report.photo_path.replace('\\', '/').rsplit('/', 1)[-1]

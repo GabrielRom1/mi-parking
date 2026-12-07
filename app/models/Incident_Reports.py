@@ -91,6 +91,21 @@ class IncidentReport(db.Model):
 		return query.order_by(cls.created_at.desc(), cls.id.desc()).all()
 
 	@classmethod
+	def get_for_user(cls, user_id):
+		from app.models.Reservations import Reservation
+		from app.models.Spots import Spots
+
+		return (
+			cls.query.options(
+				joinedload(cls.reservation).joinedload(Reservation.spot).joinedload(Spots.lot),
+				joinedload(cls.replacement_reservation).joinedload(Reservation.spot).joinedload(Spots.lot),
+			)
+			.filter(cls.user_id == user_id)
+			.order_by(cls.created_at.desc(), cls.id.desc())
+			.all()
+		)
+
+	@classmethod
 	def get_report_by_id(cls, report_id):
 		return cls.query.filter_by(id=report_id).first()
 
