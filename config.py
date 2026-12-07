@@ -28,7 +28,17 @@ class Config:
     MAIL_USE_TLS = os.environ.get('MAIL_USE_TLS', 'true').lower() == 'true'
     MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER') or 'MiParking <no-reply@miparking.local>'
     MAIL_BACKEND = os.environ.get('MAIL_BACKEND') or ('smtp' if MAIL_SERVER else 'console')
-    PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL') or 'http://127.0.0.1:4030'
+    PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL') or 'https://localhost:4030'
+
+    # HTTPS with a self-signed certificate (SDS 2.4). Create it with scripts/generate_cert.sh.
+    USE_HTTPS = os.environ.get('USE_HTTPS', 'true').lower() in ('1', 'true')
+    SSL_CERT_FILE = os.environ.get('SSL_CERT_FILE') or os.path.join(basedir, 'certs', 'cert.pem')
+    SSL_KEY_FILE = os.environ.get('SSL_KEY_FILE') or os.path.join(basedir, 'certs', 'key.pem')
+    # The session cookie is only sent over HTTPS and is not readable from JavaScript.
+    SESSION_COOKIE_SECURE = USE_HTTPS
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    PREFERRED_URL_SCHEME = 'https' if USE_HTTPS else 'http'
 
     # Reservations (REQ.3.1). All times are Puerto Rico time
     RESERVATION_SLOT_MINUTES = 30

@@ -7,11 +7,17 @@ flask:
 https://www.tutorialspoint.com/flask
 
 
+## Cómo correr la aplicación (HTTPS)
+
+```bash
 python3 -m venv .venv
-
 source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env              # y ponle un SECRET_KEY (FLASK_DEBUG=0 al hospedarla)
+python3 app.py                    # la primera vez crea el certificado autofirmado en certs/ (no se sube a git)
+```
 
-python3 app.py
+Abre https://localhost:4030. El navegador avisa que el certificado no es de confianza porque es autofirmado: "Avanzado" → "Continuar a localhost". `http://` no funciona. Para desarrollo sin HTTPS: `USE_HTTPS=false` en `.env`. Para crear un certificado nuevo: `bash scripts/generate_cert.sh --force`.
 
 
 
