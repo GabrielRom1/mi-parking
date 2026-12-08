@@ -13,5 +13,5 @@ instance/
 SDS.docx
 SRS.docx
 
-# Self-signed certificate for HTTPS (scripts/generate_cert.sh)
+# Self-signed certificate for HTTPS (created by app/certificate.py)
 certs/

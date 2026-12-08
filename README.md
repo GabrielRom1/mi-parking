@@ -51,7 +51,7 @@ Funcionalidades principales:
 | Tareas programadas | Flask-APScheduler |
 | Frontend | Plantillas Jinja2, JavaScript sin frameworks, Tailwind CSS 4 |
 | Gráficas | D3.js (desde un CDN) |
-| HTTPS | Certificado SSL/TLS autofirmado creado con OpenSSL (`scripts/generate_cert.sh`) |
+| HTTPS | Certificado SSL/TLS autofirmado creado con `cryptography` (`app/certificate.py`) |
 
 D3.js se carga desde un CDN, así que las gráficas de reportes necesitan internet.
 
@@ -207,9 +207,9 @@ La primera vez que corre, la aplicación crea sola la base de datos en `instance
 
 ### HTTPS
 
-La aplicación solo acepta HTTPS: <http://localhost:4030> no carga. La primera vez que corre, crea sola un certificado autofirmado en `certs/` con OpenSSL (que ya viene con Ubuntu y macOS) y lo reutiliza las próximas veces. La carpeta `certs/` no se sube a git: cada computadora crea el suyo. Para crear uno nuevo (dura 365 días): `bash scripts/generate_cert.sh --force`.
+La aplicación solo acepta HTTPS: <http://localhost:4030> no carga. La primera vez que corre, crea sola un certificado autofirmado en `certs/` y lo reutiliza las próximas veces. Funciona igual en Linux, macOS y Windows. La carpeta `certs/` no se sube a git: cada computadora crea el suyo. El certificado dura 365 días; para crear uno nuevo, borra la carpeta `certs/` y vuelve a correr la aplicación.
 
-Como el certificado es autofirmado y no lo emitió una autoridad certificadora, el navegador muestra «La conexión no es privada» la primera vez. La conexión sí está cifrada. Haz clic en «Avanzado» y luego en «Continuar a localhost (no seguro)». El navegador recuerda esa decisión.
+Como el certificado es autofirmado y no lo emitió una autoridad certificadora, el navegador muestra «La conexión no es privada» la primera vez. La conexión sí está cifrada. Haz clic en «Configuración avanzada» y luego en «Acceder a localhost (sitio no seguro)». El navegador recuerda esa decisión.
 
 #### Hacer que el navegador confíe en el certificado
 
@@ -225,7 +225,7 @@ Para que el aviso no salga más, importa el archivo `certs/cert.pem` (está dent
   2. En la pestaña *Autoridades*, haz clic en **Importar…** y elige `certs/cert.pem`.
   3. Marca **«Confiar en esta CA para identificar sitios web»** y acepta.
 
-Después, **cierra y vuelve a abrir el navegador** y entra a <https://localhost:4030>. Si creas un certificado nuevo (`bash scripts/generate_cert.sh --force`, o cuando vence a los 365 días), tienes que importarlo de nuevo.
+Después, **cierra y vuelve a abrir el navegador** y entra a <https://localhost:4030>. Si creas un certificado nuevo (borrando la carpeta `certs/`, o cuando vence a los 365 días), tienes que importarlo de nuevo.
 
 Para trabajar sin HTTPS, pon `USE_HTTPS=false` en `.env`.
 
@@ -295,6 +295,7 @@ mi-parking/
 ├── app/
 │   ├── __init__.py      # create_app(): extensiones y blueprints
 │   ├── database.py      # Conexión a la base de datos y datos de prueba
+│   ├── certificate.py   # Crea el certificado autofirmado para HTTPS (certs/)
 │   ├── jobs.py          # Tareas programadas (recordatorios, cancelaciones)
 │   ├── models/          # Modelos de SQLAlchemy
 │   ├── routes/          # Blueprints: auth, lots, reservations, reports, profile, incidents…
@@ -303,8 +304,6 @@ mi-parking/
 │   ├── validations/     # Validaciones
 │   ├── templates/       # Plantillas Jinja2
 │   └── static/          # CSS (Tailwind) y JavaScript
-├── scripts/
-│   └── generate_cert.sh # Crea el certificado autofirmado para HTTPS (certs/)
 ├── docs/                # Diagrama de la base de datos, diagrama de clases y create.sql
 └── instance/            # Base de datos SQLite y storage de imágenes
 ```
