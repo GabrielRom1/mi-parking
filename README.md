@@ -25,7 +25,7 @@ Funcionalidades principales:
 | Correo | Flask-Mailman |
 | Tareas programadas | Flask-APScheduler |
 | Frontend | Plantillas Jinja2, JavaScript sin frameworks, Tailwind CSS 4 |
-| HTTPS | Certificado SSL/TLS autofirmado creado con OpenSSL (`scripts/generate_cert.sh`) |
+| HTTPS | Certificado SSL/TLS autofirmado creado con `cryptography` (`app/certificate.py`) |
 
 ## Requisitos
 
@@ -149,9 +149,9 @@ La primera vez que corre, la aplicación crea sola la base de datos en `instance
 
 ### HTTPS
 
-La aplicación solo acepta HTTPS: <http://localhost:4030> no carga. La primera vez que corre, crea sola un certificado autofirmado en `certs/` con OpenSSL (que ya viene con Ubuntu y macOS) y lo reutiliza las próximas veces. La carpeta `certs/` no se sube a git: cada computadora crea el suyo. Para crear uno nuevo (dura 365 días): `bash scripts/generate_cert.sh --force`.
+La aplicación solo acepta HTTPS: <http://localhost:4030> no carga. La primera vez que corre, crea sola un certificado autofirmado en `certs/` y lo reutiliza las próximas veces. Funciona igual en Linux, macOS y Windows. La carpeta `certs/` no se sube a git: cada computadora crea el suyo. El certificado dura 365 días; para crear uno nuevo, borra la carpeta `certs/` y vuelve a correr la aplicación.
 
-Como el certificado es autofirmado y no lo emitió una autoridad certificadora, el navegador muestra «La conexión no es privada» la primera vez. La conexión sí está cifrada. Haz clic en «Avanzado» y luego en «Continuar a localhost (no seguro)». El navegador recuerda esa decisión.
+Como el certificado es autofirmado y no lo emitió una autoridad certificadora, el navegador muestra «La conexión no es privada» la primera vez. La conexión sí está cifrada. Haz clic en «Configuración avanzada» y luego en «Acceder a localhost (sitio no seguro)». El navegador recuerda esa decisión.
 
 Para trabajar sin HTTPS, pon `USE_HTTPS=false` en `.env`.
 

@@ -30,7 +30,7 @@ class Config:
     MAIL_BACKEND = os.environ.get('MAIL_BACKEND') or ('smtp' if MAIL_SERVER else 'console')
     PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL') or 'https://localhost:4030'
 
-    # HTTPS with a self-signed certificate (SDS 2.4). Create it with scripts/generate_cert.sh.
+    # HTTPS with a self-signed certificate (SDS 2.4). app.py creates it on the first run.
     USE_HTTPS = os.environ.get('USE_HTTPS', 'true').lower() in ('1', 'true')
     SSL_CERT_FILE = os.environ.get('SSL_CERT_FILE') or os.path.join(basedir, 'certs', 'cert.pem')
     SSL_KEY_FILE = os.environ.get('SSL_KEY_FILE') or os.path.join(basedir, 'certs', 'key.pem')
