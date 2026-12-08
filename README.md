@@ -2,7 +2,32 @@
 
 Aplicación web para reservar estacionamientos en el campus universitario. Proyecto del curso CCOM4030.
 
+Autores:
+1. Uriel Fuentes Figueroa
+2. Nestor Martínez Rivera
+3. Gabriel Romero Torres
+4. Pablo Torres Arroyo
+
+
 Repositorio: <https://github.com/GabrielRom1/mi-parking>
+
+## Contenido
+
+- [Propósito](#propósito)
+- [Tecnologías](#tecnologías)
+- [Requisitos](#requisitos)
+- [Instalación](#instalación)
+  - [Configurar las variables de entorno](#5-configurar-las-variables-de-entorno)
+    - [Enlaces de los correos en otros dispositivos (`PUBLIC_BASE_URL`)](#nota-public-base-url)
+    - [Variables de correo (`MAIL_*`)](#nota-mail)
+- [Cómo correr la aplicación](#cómo-correr-la-aplicación)
+  - [HTTPS](#https)
+    - [Hacer que el navegador confíe en el certificado](#hacer-que-el-navegador-confíe-en-el-certificado)
+  - [Datos que se crean con la base de datos](#datos-que-se-crean-con-la-base-de-datos)
+    - [Usuarios de prueba](#usuarios-de-prueba)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Notas de la gestión de lotes](#notas-de-la-gestión-de-lotes)
+- [Referencias](#referencias)
 
 ## Propósito
 
@@ -25,7 +50,10 @@ Funcionalidades principales:
 | Correo | Flask-Mailman |
 | Tareas programadas | Flask-APScheduler |
 | Frontend | Plantillas Jinja2, JavaScript sin frameworks, Tailwind CSS 4 |
+| Gráficas | D3.js (desde un CDN) |
 | HTTPS | Certificado SSL/TLS autofirmado creado con OpenSSL (`scripts/generate_cert.sh`) |
+
+D3.js se carga desde un CDN, así que las gráficas de reportes necesitan internet.
 
 ## Requisitos
 
@@ -109,17 +137,47 @@ Todas las variables son opcionales. Si dejas una vacía, se usa el valor por def
 | `RESERVATION_CHECK_IN_GRACE_MINUTES` | Minutos de gracia para hacer check-in | `15` |
 | `RESERVATION_CHECKOUT_REMINDER_MINUTES` | Cuántos minutos antes de que termine la reservación se envía el recordatorio de checkout | ver `config.py` |
 | `RESERVATION_CHECKOUT_GRACE_MINUTES` | Minutos de gracia antes de cancelar una reservación sin checkout | ver `config.py` |
+| `SEED_DEMO_DATA` | Crea reservaciones y reportes de incidentes de prueba (`app/demo_data.py`). Pon `false` para empezar sin ninguno. | `true` |
 
-**Nota sobre `PUBLIC_BASE_URL`:** los enlaces de los correos (check-in, checkout, cancelaciones…) usan esta URL. Con el valor por defecto, `https://localhost:4030`, el enlace solo funciona en la misma computadora donde corre la aplicación, porque `localhost` siempre apunta al aparato en que se abre. Si abres el correo en otro aparato, como tu celular, el enlace no carga.
+<a id="nota-public-base-url"></a>
+**Nota sobre `PUBLIC_BASE_URL`:** los enlaces de los correos (check-in, checkout, cancelaciones…) usan esta URL. Con el valor por defecto, `https://localhost:4030`, el enlace solo funciona en la misma computadora donde corre la aplicación, porque `localhost` siempre apunta al dispositivo en que se abre. Si abres el correo en otro dispositivo, como tu celular, el enlace no va a cargar.
 
-Para abrir los enlaces desde otro aparato, cambia `PUBLIC_BASE_URL` a la IP local de la computadora donde corre la aplicación, por ejemplo `PUBLIC_BASE_URL=https://192.168.1.25:4030`. En ese caso, el otro aparato tiene que estar conectado a la misma red (el mismo Wi-Fi) que esa computadora.
+Para abrir los enlaces desde otro dispositivo, cambia `PUBLIC_BASE_URL` a la IP local de la computadora donde corre la aplicación, por ejemplo `PUBLIC_BASE_URL=https://192.168.1.25:4030`. En ese caso, el otro dispositivo tiene que estar conectado a la misma red (el mismo Wi-Fi) que esa computadora.
 
 Para saber la IP local:
 - Linux: `hostname -I`
 - macOS: `ipconfig getifaddr en0`
 - Windows: `ipconfig` (busca «Dirección IPv4»)
 
-La aplicación ya acepta conexiones desde otros aparatos de la red (`app.py` corre con `host='0.0.0.0'`). Si aun así no carga, revisa que el firewall deje pasar conexiones al puerto `4030`. Después de cambiar `.env`, reinicia la aplicación.
+La aplicación ya acepta conexiones desde otros dispositivos de la red (`app.py` corre con `host='0.0.0.0'`). Si aun así no carga, revisa que el firewall deje pasar conexiones al puerto `4030`. Después de cambiar `.env`, reinicia la aplicación.
+
+<a id="nota-mail"></a>
+**Nota sobre las variables de correo (`MAIL_*`):** la aplicación envía correos (confirmaciones, recordatorios, cancelaciones…) a través de un servidor SMTP. Si `MAIL_SERVER` está vacío, no se envía nada: el contenido de cada correo se imprime en el terminal donde corre la aplicación, lo cual basta para probarla.
+
+| Variable | Qué es | Valor por defecto |
+|---|---|---|
+| `MAIL_SERVER` | Dirección del servidor SMTP de tu proveedor de correo. Ej.: Gmail `smtp.gmail.com`, Outlook/Hotmail `smtp-mail.outlook.com`, Yahoo `smtp.mail.yahoo.com`. | vacío (lo imprime en la consola) |
+| `MAIL_PORT` | Puerto del servidor SMTP. Se usa `587` con TLS (lo normal) o `465` si tu proveedor solo ofrece SSL. | `587` |
+| `MAIL_USERNAME` | Usuario para iniciar sesión en el servidor SMTP; casi siempre es la dirección de correo completa (ej.: `micuenta@gmail.com`). | vacío |
+| `MAIL_PASSWORD` | Contraseña para el servidor SMTP. En Gmail, Outlook y Yahoo **no** es la contraseña normal de la cuenta, sino una *contraseña de aplicación* (ver abajo). | vacío |
+| `MAIL_USE_TLS` | `true` para cifrar la conexión con STARTTLS (requerido por el puerto `587`); `false` si no. | `true` |
+| `MAIL_DEFAULT_SENDER` | Remitente que aparece en los correos, en formato `Nombre <correo>`. Con Gmail debe ser la misma dirección de `MAIL_USERNAME`, o el proveedor la reemplaza o rechaza el envío. | `MiParking <no-reply@miparking.local>` |
+
+Cómo obtener los valores con Gmail (otros proveedores tienen pasos parecidos en su configuración de seguridad):
+
+1. Activa la verificación en dos pasos en tu cuenta de Google (https://myaccount.google.com/security). Sin ella no se pueden crear contraseñas de aplicación.
+2. Ve a https://myaccount.google.com/apppasswords, crea una contraseña de aplicación (ej.: «MiParking») y copia el código de 16 caracteres que te da.
+3. Llena el `.env`:
+
+```env
+MAIL_SERVER=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USE_TLS=true
+MAIL_USERNAME=micuenta@gmail.com
+MAIL_PASSWORD=<aquí va el codigo de 16 caracteres>
+MAIL_DEFAULT_SENDER=MiParking <micuenta@gmail.com>
+```
+
 
 ### 6. Compilar el CSS (Si se quieren hacer cambios a la interfaz)
 
@@ -152,6 +210,22 @@ La primera vez que corre, la aplicación crea sola la base de datos en `instance
 La aplicación solo acepta HTTPS: <http://localhost:4030> no carga. La primera vez que corre, crea sola un certificado autofirmado en `certs/` con OpenSSL (que ya viene con Ubuntu y macOS) y lo reutiliza las próximas veces. La carpeta `certs/` no se sube a git: cada computadora crea el suyo. Para crear uno nuevo (dura 365 días): `bash scripts/generate_cert.sh --force`.
 
 Como el certificado es autofirmado y no lo emitió una autoridad certificadora, el navegador muestra «La conexión no es privada» la primera vez. La conexión sí está cifrada. Haz clic en «Avanzado» y luego en «Continuar a localhost (no seguro)». El navegador recuerda esa decisión.
+
+#### Hacer que el navegador confíe en el certificado
+
+Para que el aviso no salga más, importa el archivo `certs/cert.pem` (está dentro de la carpeta del proyecto) en la configuración del navegador como una autoridad de confianza. Hazlo solo con un certificado que creaste tú en tu propia computadora.
+
+- **Chrome / Brave:**
+  1. Abre *Configuración → Privacidad y seguridad → Seguridad → Gestionar certificados* 
+  2. Ve a *Certificados personalizados → Instalados por ti* y, en *Certificados de confianza*, haz clic en **Importar**.
+  3. Elige el archivo `certs/cert.pem`. Si pide para qué confiar en él, marca la opción de identificar sitios web.
+  - En Windows y macOS, Chrome puede abrir el administrador de certificados del sistema; en Windows, importa el archivo en la pestaña *Entidades de certificación raíz de confianza*.
+- **Firefox:**
+  1. Abre *Configuración → Privacidad y seguridad*, baja hasta *Certificados* y haz clic en **Ver certificados…**
+  2. En la pestaña *Autoridades*, haz clic en **Importar…** y elige `certs/cert.pem`.
+  3. Marca **«Confiar en esta CA para identificar sitios web»** y acepta.
+
+Después, **cierra y vuelve a abrir el navegador** y entra a <https://localhost:4030>. Si creas un certificado nuevo (`bash scripts/generate_cert.sh --force`, o cuando vence a los 365 días), tienes que importarlo de nuevo.
 
 Para trabajar sin HTTPS, pon `USE_HTTPS=false` en `.env`.
 
@@ -188,7 +262,7 @@ Todos usan la misma contraseña: **`Example4030!`**
 | `nestor.martinez5@upr.edu` | `Example4030!` | Néstor Martínez | `empleado` | Sí | Reservar (`/reservations`) |
 | `yaira.rivera7@upr.edu` | `Example4030!` | Yaira Rivera | `admin` | No | Gestión de lotes (`/admin/lots`) |
 
-Estas cuentas son solo para desarrollo. No las dejes en una base de datos de producción.
+Estas cuentas son solo para desarrollo y para que se pueda evaluar el proyecto de una manera más cómoda.
 
 #### Lotes de ejemplo
 
@@ -204,7 +278,11 @@ Cada lote se crea con sus pisos, y cada piso con sus espacios. Los primeros espa
 
 Los pisos se llaman `<lote> · Piso N`, por ejemplo «Torre Norte · Piso 2». Teatro UPR está desactivado: en Reservar aparece al final de la lista como inactivo, y sirve para probar cómo se activan los lotes en `/admin/lots`.
 
-No se crean reservaciones ni reportes de incidentes de prueba. La base de datos empieza sin ninguno.
+#### Reservaciones y reportes de incidentes de prueba
+
+Si `SEED_DEMO_DATA` es `true` (el valor por defecto), `app/demo_data.py` crea una semana de actividad para que todas las páginas tengan algo que mostrar: reservaciones completadas, canceladas, en curso y próximas, reportes de incidentes en cada estado (con fotos) y un lote programado para borrarse («Anexo Pedreira»). Las horas son relativas al momento en que corre, así que los reportes de uso (hoy y últimos 7 días) tienen datos enseguida.
+
+Solo corre una vez, cuando la base de datos no tiene reservaciones. Para empezar sin reservaciones ni reportes, pon `SEED_DEMO_DATA=false` en `.env`, borra `instance/app.sqlite` y vuelve a correr la aplicación. Para generar datos de prueba nuevos, borra `instance/app.sqlite` y reinicia con `SEED_DEMO_DATA=true`.
 
 ## Estructura del proyecto
 
@@ -225,8 +303,10 @@ mi-parking/
 │   ├── validations/     # Validaciones
 │   ├── templates/       # Plantillas Jinja2
 │   └── static/          # CSS (Tailwind) y JavaScript
+├── scripts/
+│   └── generate_cert.sh # Crea el certificado autofirmado para HTTPS (certs/)
 ├── docs/                # Diagrama de la base de datos, diagrama de clases y create.sql
-└── instance/            # Base de datos SQLite (se crea sola, no va en git)
+└── instance/            # Base de datos SQLite y storage de imágenes
 ```
 
 ## Notas de la gestión de lotes
@@ -245,3 +325,6 @@ Desde `/admin/lots`, las cuentas con rol `admin` pueden ver, crear y editar los 
 - Flask: <https://flask.palletsprojects.com/>
 - Tailwind con Flask: <https://www.codewithharry.com/blogpost/using-tailwind-with-flask>
 - SQLite con Flask: <https://oneuptime.com/blog/post/2026-02-02-sqlite-flask/view>
+- Todas la referencias presentes en el SRS y el SDS
+- SRS
+- SDS
