@@ -25,6 +25,7 @@ Funcionalidades principales:
 | Correo | Flask-Mailman |
 | Tareas programadas | Flask-APScheduler |
 | Frontend | Plantillas Jinja2, JavaScript sin frameworks, Tailwind CSS 4 |
+| HTTPS | Certificado SSL/TLS autofirmado creado con OpenSSL (`scripts/generate_cert.sh`) |
 
 ## Requisitos
 
@@ -101,15 +102,17 @@ Todas las variables son opcionales. Si dejas una vacía, se usa el valor por def
 | `FLASK_DEBUG` | Modo debug (`1` o `0`) | `1` |
 | `FLASK_PORT` | Puerto del servidor | `4030` |
 | `DATABASE_URL` | URI de la base de datos | `sqlite:///instance/app.sqlite` |
-| `PUBLIC_BASE_URL` | URL base que aparece en los enlaces de los correos | `http://127.0.0.1:4030` |
+| `PUBLIC_BASE_URL` | URL base que aparece en los enlaces de los correos | `https://localhost:4030` |
+| `USE_HTTPS` | Servir la aplicación por HTTPS (`true` o `false`) | `true` |
+| `SSL_CERT_FILE`, `SSL_KEY_FILE` | Certificado y llave privada para HTTPS | `certs/cert.pem`, `certs/key.pem` |
 | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_USE_TLS`, `MAIL_DEFAULT_SENDER` | Servidor SMTP. Si `MAIL_SERVER` está vacío, los correos se imprimen en la consola en vez de enviarse. | consola |
 | `RESERVATION_CHECK_IN_GRACE_MINUTES` | Minutos de gracia para hacer check-in | `15` |
 | `RESERVATION_CHECKOUT_REMINDER_MINUTES` | Cuántos minutos antes de que termine la reservación se envía el recordatorio de checkout | ver `config.py` |
 | `RESERVATION_CHECKOUT_GRACE_MINUTES` | Minutos de gracia antes de cancelar una reservación sin checkout | ver `config.py` |
 
-**Nota sobre `PUBLIC_BASE_URL`:** los enlaces de los correos (check-in, checkout, cancelaciones…) usan esta URL. Con el valor por defecto, `http://127.0.0.1:4030`, el enlace solo funciona en la misma computadora donde corre la aplicación, porque `127.0.0.1` siempre apunta al aparato en que se abre. Si abres el correo en otro aparato, como tu celular, el enlace no carga.
+**Nota sobre `PUBLIC_BASE_URL`:** los enlaces de los correos (check-in, checkout, cancelaciones…) usan esta URL. Con el valor por defecto, `https://localhost:4030`, el enlace solo funciona en la misma computadora donde corre la aplicación, porque `localhost` siempre apunta al aparato en que se abre. Si abres el correo en otro aparato, como tu celular, el enlace no carga.
 
-Para abrir los enlaces desde otro aparato, cambia `PUBLIC_BASE_URL` a la IP local de la computadora donde corre la aplicación, por ejemplo `PUBLIC_BASE_URL=http://192.168.1.25:4030`. En ese caso, el otro aparato tiene que estar conectado a la misma red (el mismo Wi-Fi) que esa computadora.
+Para abrir los enlaces desde otro aparato, cambia `PUBLIC_BASE_URL` a la IP local de la computadora donde corre la aplicación, por ejemplo `PUBLIC_BASE_URL=https://192.168.1.25:4030`. En ese caso, el otro aparato tiene que estar conectado a la misma red (el mismo Wi-Fi) que esa computadora.
 
 Para saber la IP local:
 - Linux: `hostname -I`
@@ -140,9 +143,17 @@ Con el entorno virtual activo:
 python3 app.py
 ```
 
-Después abre <http://127.0.0.1:4030> en el navegador.
+Después abre <https://localhost:4030> en el navegador.
 
 La primera vez que corre, la aplicación crea sola la base de datos en `instance/app.sqlite` y le añade los datos de prueba de abajo (`app/database.py`). Para empezar con una base de datos limpia, detén el servidor, borra `instance/app.sqlite` y vuelve a correr la aplicación.
+
+### HTTPS
+
+La aplicación solo acepta HTTPS: <http://localhost:4030> no carga. La primera vez que corre, crea sola un certificado autofirmado en `certs/` con OpenSSL (que ya viene con Ubuntu y macOS) y lo reutiliza las próximas veces. La carpeta `certs/` no se sube a git: cada computadora crea el suyo. Para crear uno nuevo (dura 365 días): `bash scripts/generate_cert.sh --force`.
+
+Como el certificado es autofirmado y no lo emitió una autoridad certificadora, el navegador muestra «La conexión no es privada» la primera vez. La conexión sí está cifrada. Haz clic en «Avanzado» y luego en «Continuar a localhost (no seguro)». El navegador recuerda esa decisión.
+
+Para trabajar sin HTTPS, pon `USE_HTTPS=false` en `.env`.
 
 ### Datos que se crean con la base de datos
 
