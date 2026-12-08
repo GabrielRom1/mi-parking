@@ -17,7 +17,6 @@
     "is-number": "^7.0.0",
     "jiti": "^2.7.0",
     "lightningcss": "^1.32.0",
-    "lightningcss-linux-x64-gnu": "^1.32.0",
     "magic-string": "^0.30.21",
     "micromatch": "^4.0.8",
     "mri": "^1.2.0",
